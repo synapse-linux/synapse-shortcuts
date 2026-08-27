@@ -3,12 +3,15 @@ shortcut-guide	navigation	Super + K	Super + K	Guida scorciatoie	Shortcut guide	s
 synapse-menu	navigation	Super + Space	Super + Space	Menu Synapse	Synapse menu	same
 synapse-menu-alt	navigation	Super + D	Super + D	Menu Synapse (alternativa)	Synapse menu (alternative)	alternative
 session-menu	system	Super + Escape	Super + Escape	Menu sessione	Session menu	same
+window-context-menu	window	Alt + Space	Alt + Space	Menu contestuale finestra	Active window context menu	synapse-extension
 terminal	applications	Super + Return	Super + Return	Terminale	Terminal	same
 files	applications	Super + Shift + F	Super + Shift + F	File manager	File manager	same
 close-window-w	window	Super + W	Super + W	Chiudi finestra	Close window	same
 close-window-q	window	Super + Q	Super + Q	Chiudi finestra (alternativa)	Close window (alternative)	alternative
 toggle-floating	window	Super + T	Super + T	Alterna tiling e floating	Toggle tiling/floating	same
 toggle-split	window	Super + J	Super + J	Alterna divisione finestra	Toggle window split	same
+move-window-drag	window	Super + Mouse 1 drag	Super + mouse:272	Sposta finestra	Move window	same
+resize-window-drag	window	Super + Mouse 2 drag	Super + mouse:273	Ridimensiona finestra	Resize window	same
 dedicated-fullscreen	window	Super + F	Super + F	Schermo intero su desktop dedicato	Dedicated-workspace fullscreen	synapse-semantic
 workspace-1	workspace	Super + 1	Super + 1	Vai al desktop base 1	Switch to base desktop 1	same
 workspace-2	workspace	Super + 2	Super + 2	Vai al desktop base 2	Switch to base desktop 2	same

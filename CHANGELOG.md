@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Add `Alt+Space` for the classic active-window context menu.
+- Add discoverable `Super` plus primary/secondary mouse-drag bindings for
+  moving and resizing tiled or floating windows.
+
 ## 0.1.0-alpha.1
 
 - Add bounded Italian/en-US text and `synapse.shortcuts/v1` JSON listing.

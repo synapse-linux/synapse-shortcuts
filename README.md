@@ -9,11 +9,13 @@ synapse-shortcuts list --query desktop
 synapse-shortcuts audit --format json
 ```
 
-The Alpha 1 catalogue follows the pinned Omarchy shortcut vocabulary where the
+The Alpha 2 catalogue follows the pinned Omarchy shortcut vocabulary where the
 corresponding Synapse capability exists. Differences are explicit:
 
 - `Super+F` invokes guarded dedicated-workspace fullscreen;
 - `Super+Ctrl+Up/Down` navigates the Synapse parent/child topology;
+- `Alt+Space` opens the independent classic active-window context menu;
+- `Super` plus primary/secondary mouse drag moves/resizes windows;
 - unavailable providers do not claim classic chords merely to fill the guide.
 
 The guide is deliberately view-only. Labels and selected rows never become
@@ -27,7 +29,7 @@ make `list` fail closed and make `audit` return exit 4 with explicit records.
 Aliases use different chords and remain separate catalogue rows.
 
 Classic chords reserved for future compatible providers remain unbound rather
-than being repurposed. In particular, Alpha 1 does not claim `Super+V`,
+than being repurposed. In particular, Alpha 2 does not claim `Super+V`,
 `Super+L`, `Super+Shift+E`, `Super+Tab` or workspace-move chords until their
 bounded Synapse actions exist.
 

@@ -12,7 +12,7 @@
 #include <string.h>
 
 #ifndef SYNAPSE_SHORTCUTS_VERSION
-#define SYNAPSE_SHORTCUTS_VERSION "0.1.0-alpha.1"
+#define SYNAPSE_SHORTCUTS_VERSION "0.1.0-alpha.2"
 #endif
 #ifndef SYNAPSE_SHORTCUTS_DATA_DEFAULT
 #define SYNAPSE_SHORTCUTS_DATA_DEFAULT "/usr/share/synapse-shortcuts/defaults.tsv"

@@ -26,8 +26,8 @@ expect_exit() {
     }
 }
 
-[[ $("$binary" --version) == 'synapse-shortcuts 0.1.0-alpha.1' ]]
-[[ $("$binary" -V) == 'synapse-shortcuts 0.1.0-alpha.1' ]]
+[[ $("$binary" --version) == 'synapse-shortcuts 0.1.0-alpha.2' ]]
+[[ $("$binary" -V) == 'synapse-shortcuts 0.1.0-alpha.2' ]]
 "$binary" --help | grep -Fq 'synapse-shortcuts audit'
 expect_exit 2 "$binary"
 expect_exit 2 "$binary" unknown
@@ -41,13 +41,19 @@ import json,sys
 j=json.load(sys.stdin)
 assert j["schema"]=="synapse.shortcuts/v1"
 assert j["locale"]=="it-IT" and j["source"]=="synapse-defaults/v1"
-assert j["count"]==35 and len(j["items"])==35
+assert j["count"]==38 and len(j["items"])==38
 assert j["items"][0]=={
  "id":"shortcut-guide","category":"navigation","categoryLabel":"Navigazione",
  "chord":"Super + K","label":"Guida scorciatoie","compatibility":"same","available":True}
 by_id={x["id"]:x for x in j["items"]}
 assert by_id["dedicated-fullscreen"]["compatibility"]=="synapse-semantic"
 assert by_id["workspace-parent"]["compatibility"]=="synapse-extension"
+assert by_id["window-context-menu"]=={
+ "id":"window-context-menu","category":"window","categoryLabel":"Finestre",
+ "chord":"Alt + Space","label":"Menu contestuale finestra",
+ "compatibility":"synapse-extension","available":True}
+assert by_id["move-window-drag"]["chord"]=="Super + Mouse 1 drag"
+assert by_id["resize-window-drag"]["chord"]=="Super + Mouse 2 drag"
 assert j["semantics"]=={
  "viewOnly":True,"liveOverridesIncluded":False,"selectionExecutable":False}
 '
@@ -69,6 +75,8 @@ assert j["items"][0]["id"]=="bluetooth-panel"
 text=$(env "${common[@]}" "$binary" list --locale it-IT)
 printf '%s' "$text" | grep -Fq 'SCORCIATOIE SYNAPSE'
 printf '%s' "$text" | grep -Fq 'Super + K'
+printf '%s' "$text" | grep -Fq 'Alt + Space'
+printf '%s' "$text" | grep -Fq 'Super + Mouse 1 drag'
 printf '%s' "$text" | grep -Fq 'Guida di sola lettura'
 if printf '%s' "$text" | grep -q $'\033'; then
     echo 'text output contains ANSI' >&2
@@ -79,8 +87,8 @@ audit=$(env "${common[@]}" "$binary" audit --format json)
 printf '%s' "$audit" | python -c '
 import json,sys
 j=json.load(sys.stdin)
-assert j=={"schema":"synapse.shortcuts.audit/v1","itemCount":35,
- "conflictCount":0,"declaredDifferenceCount":3,"conflicts":[],"approved":True}
+assert j=={"schema":"synapse.shortcuts.audit/v1","itemCount":38,
+ "conflictCount":0,"declaredDifferenceCount":4,"conflicts":[],"approved":True}
 '
 env "${common[@]}" "$binary" audit --locale it-IT | grep -Fq 'audit=PASS'
 
