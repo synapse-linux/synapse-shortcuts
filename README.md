@@ -10,7 +10,7 @@ synapse-shortcuts audit --format json
 synapse-shortcuts invoke window.close --format json
 ```
 
-Version `0.2.0-alpha.1` provides the operational boundary needed by an Omarchy-style searchable keybinding guide:
+Version `0.2.0-alpha.2` provides the operational boundary needed by an Omarchy-style searchable keybinding guide:
 
 - 68 package-owned shortcut records;
 - 63 compile-time trusted action IDs;

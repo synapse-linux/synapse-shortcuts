@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.2
+
+- Use the native Hyprland Lua `left`, `right`, `up` and `down` direction values for guide-triggered window swaps.
+- Add exact fixed-argv regression coverage for all four swap actions.
+
 ## 0.2.0-alpha.1
 
 - Replace view-only `synapse.shortcuts/v1` with operational `synapse.shortcuts/v2`.
