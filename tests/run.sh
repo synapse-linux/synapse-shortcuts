@@ -26,8 +26,8 @@ expect_exit() {
     }
 }
 
-[[ $($binary --version) == 'synapse-shortcuts 0.2.0-alpha.2' ]]
-[[ $($binary -V) == 'synapse-shortcuts 0.2.0-alpha.2' ]]
+[[ $($binary --version) == 'synapse-shortcuts 0.2.0-alpha.3' ]]
+[[ $($binary -V) == 'synapse-shortcuts 0.2.0-alpha.3' ]]
 "$binary" --help | grep -Fq 'synapse-shortcuts invoke ACTION_ID'
 expect_exit 2 "$binary"
 expect_exit 2 "$binary" unknown
@@ -162,6 +162,7 @@ action_env=(
     SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1
     SYNAPSE_SHORTCUTS_TEST_ROOT="$test_root"
     SYNAPSE_SHORTCUTS_TEST_LOG="$log"
+    SYNAPSE_SHORTCUTS_TEST_QS_PID=4242
 )
 
 result=$(env "${action_env[@]}" "$binary" invoke window.close --format json)
@@ -185,12 +186,15 @@ grep -Fqx $'hyprctl\tdispatch hl.dsp.window.swap({ direction = "left" })' "$log"
 grep -Fqx $'hyprctl\tdispatch hl.dsp.window.swap({ direction = "right" })' "$log"
 grep -Fqx $'hyprctl\tdispatch hl.dsp.window.swap({ direction = "up" })' "$log"
 grep -Fqx $'hyprctl\tdispatch hl.dsp.window.swap({ direction = "down" })' "$log"
-grep -Fqx $'qs\t-c synapse ipc call synapse menu' "$log"
+grep -Fqx $'qs\tipc --pid 4242 call synapse menu' "$log"
 grep -Fqx $'synapse-workspaces\tactivate base:3 --format json' "$log"
 grep -Fqx $'wpctl\tset-mute @DEFAULT_AUDIO_SINK@ toggle' "$log"
 expect_exit 3 env "${action_env[@]}" "$binary" invoke unknown.action --format json
 expect_exit 2 env "${common[@]}" SYNAPSE_SHORTCUTS_TEST_ROOT="$test_root" \
     "$binary" invoke window.close --format json
+expect_exit 1 env "${common[@]}" SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1 \
+    SYNAPSE_SHORTCUTS_TEST_ROOT="$test_root" SYNAPSE_SHORTCUTS_TEST_LOG="$log" \
+    SYNAPSE_SHORTCUTS_TEST_QS_PID=invalid "$binary" invoke menu.open --format json
 
 if grep -R -E 'system\(|popen\(|execl\(|/bin/(sh|bash)' "$repo/src"; then
     echo 'shortcut core contains a shell execution primitive' >&2

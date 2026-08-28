@@ -2,6 +2,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "actions.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -11,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -23,6 +25,9 @@ extern char **environ;
 #define ACTION_WAIT_STEPS 500U
 #define ACTION_WAIT_NS 10000000L
 #define ACTION_PATH_MAX 4096U
+#define ACTION_PID_MAX 31U
+#define ACTION_PROC_MAX 32768U
+#define QS_PID_TOKEN "@synapse-qs-pid@"
 
 typedef struct {
     bool detached;
@@ -38,8 +43,8 @@ typedef struct {
 #define CMD_DETACH(...) {true, {__VA_ARGS__, NULL}}
 #define NO_CMD {false, {NULL}}
 #define HYPR(EXPR) CMD_WAIT("/usr/bin/hyprctl", "dispatch", EXPR)
-#define QS0(METHOD) CMD_WAIT("/usr/bin/qs", "-c", "synapse", "ipc", "call", "synapse", METHOD)
-#define QS1(METHOD, ARG) CMD_WAIT("/usr/bin/qs", "-c", "synapse", "ipc", "call", "synapse", METHOD, ARG)
+#define QS0(METHOD) CMD_WAIT("/usr/bin/qs", "ipc", "--pid", QS_PID_TOKEN, "call", "synapse", METHOD)
+#define QS1(METHOD, ARG) CMD_WAIT("/usr/bin/qs", "ipc", "--pid", QS_PID_TOKEN, "call", "synapse", METHOD, ARG)
 
 static const shortcut_action actions[] = {
     {"guide.open", {QS0("shortcutGuide"), NO_CMD}},
@@ -162,6 +167,79 @@ static int resolved_path(const char *root, const char *path,
     return written > 0 && (size_t)written < ACTION_PATH_MAX ? 0 : -1;
 }
 
+static bool parse_pid_text(const char *value, pid_t *pid) {
+    if (!value || !value[0] || !pid) return false;
+    unsigned long parsed = 0UL;
+    size_t length = 0U;
+    for (const unsigned char *cursor = (const unsigned char *)value; *cursor; cursor++) {
+        if (*cursor < '0' || *cursor > '9' || ++length > 10U) return false;
+        parsed = parsed * 10UL + (unsigned long)(*cursor - '0');
+        if (parsed > 2147483647UL) return false;
+    }
+    if (parsed == 0UL) return false;
+    *pid = (pid_t)parsed;
+    return true;
+}
+
+static int resolve_qs_pid(const char *root, char output[ACTION_PID_MAX + 1U]) {
+    if (!output) return -1;
+    if (root && root[0]) {
+        const char *fixture = getenv("SYNAPSE_SHORTCUTS_TEST_QS_PID");
+        pid_t parsed = 0;
+        if (!parse_pid_text(fixture, &parsed)) {
+            errno = EINVAL;
+            return -1;
+        }
+        int written = snprintf(output, ACTION_PID_MAX + 1U, "%ld", (long)parsed);
+        return written > 0 && (size_t)written <= ACTION_PID_MAX ? 0 : -1;
+    }
+
+    DIR *proc = opendir("/proc");
+    if (!proc) return -1;
+    pid_t selected = 0;
+    size_t numeric_count = 0U;
+    int result = 0;
+    struct dirent *entry = NULL;
+    while ((entry = readdir(proc)) != NULL) {
+        pid_t candidate = 0;
+        if (!parse_pid_text(entry->d_name, &candidate)) continue;
+        if (++numeric_count > ACTION_PROC_MAX) {
+            errno = E2BIG;
+            result = -1;
+            break;
+        }
+        char path[ACTION_PATH_MAX];
+        int written = snprintf(path, sizeof(path), "/proc/%ld", (long)candidate);
+        if (written <= 0 || (size_t)written >= sizeof(path)) continue;
+        struct stat state;
+        if (stat(path, &state) != 0 || state.st_uid != getuid()) continue;
+        written = snprintf(path, sizeof(path), "/proc/%ld/exe", (long)candidate);
+        if (written <= 0 || (size_t)written >= sizeof(path)) continue;
+        char executable[ACTION_PATH_MAX];
+        ssize_t length = readlink(path, executable, sizeof(executable) - 1U);
+        if (length <= 0 || (size_t)length >= sizeof(executable)) continue;
+        executable[length] = '\0';
+        if (strcmp(executable, "/usr/lib/synapse-quickshell/qs") != 0
+            && strcmp(executable, "/usr/lib/quickshell/qs") != 0
+            && strcmp(executable, "/usr/bin/qs") != 0)
+            continue;
+        if (selected != 0) {
+            errno = EEXIST;
+            result = -1;
+            break;
+        }
+        selected = candidate;
+    }
+    (void)closedir(proc);
+    if (result != 0) return -1;
+    if (selected == 0) {
+        errno = ENOENT;
+        return -1;
+    }
+    int written = snprintf(output, ACTION_PID_MAX + 1U, "%ld", (long)selected);
+    return written > 0 && (size_t)written <= ACTION_PID_MAX ? 0 : -1;
+}
+
 static int wait_for_child(pid_t child) {
     const struct timespec pause = {.tv_sec = 0, .tv_nsec = ACTION_WAIT_NS};
     for (size_t step = 0U; step < ACTION_WAIT_STEPS; step++) {
@@ -184,9 +262,20 @@ static int run_command(const action_command *command, const char *root) {
     if (resolved_path(root, command->argv[0], executable) != 0) return -1;
 
     char *arguments[ACTION_ARG_MAX];
+    char qs_pid[ACTION_PID_MAX + 1U];
+    bool qs_pid_resolved = false;
     size_t count = 0U;
-    for (; count + 1U < ACTION_ARG_MAX && command->argv[count]; count++)
-        arguments[count] = (char *)(count == 0U ? executable : command->argv[count]);
+    for (; count + 1U < ACTION_ARG_MAX && command->argv[count]; count++) {
+        if (count == 0U) {
+            arguments[count] = executable;
+        } else if (strcmp(command->argv[count], QS_PID_TOKEN) == 0) {
+            if (!qs_pid_resolved && resolve_qs_pid(root, qs_pid) != 0) return -1;
+            qs_pid_resolved = true;
+            arguments[count] = qs_pid;
+        } else {
+            arguments[count] = (char *)command->argv[count];
+        }
+    }
     if (command->argv[count] != NULL) {
         errno = E2BIG;
         return -1;

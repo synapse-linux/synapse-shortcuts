@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.3
+
+- Select exactly one same-UID Quickshell process through bounded `/proc` identity checks.
+- Dispatch fixed Quickshell methods with `qs ipc --pid PID` so accepted package instances remain reachable.
+- Keep the executable, subcommand, target and method compile-time fixed; only the validated numeric PID is observed at runtime.
+
 ## 0.2.0-alpha.2
 
 - Use the native Hyprland Lua `left`, `right`, `up` and `down` direction values for guide-triggered window swaps.

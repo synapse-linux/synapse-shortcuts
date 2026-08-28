@@ -28,7 +28,9 @@ QML never receives a dispatcher, argv, executable path or command fragment. It p
 
 Each action owns one or two fixed commands. Commands use absolute paths and `posix_spawn`; standard output/error is suppressed at the child boundary so child text cannot corrupt JSON. Short control actions are waited for with a five-second bound. Long-lived application windows are detached.
 
-No action uses a shell, `system`, `popen`, `exec` text from data, `PATH` lookup or environment-selected executable. Test executable roots require a separate explicit opt-in and are unavailable in production.
+Quickshell IPC scans at most 32,768 numeric `/proc` entries, requires the process UID to equal the caller UID, accepts only fixed Quickshell executable paths, and fails unless exactly one process matches. The validated decimal PID is passed to fixed `qs ipc --pid PID call synapse METHOD` argv; the target and method remain compile-time data.
+
+No action uses a shell, `system`, `popen`, `exec` text from data, `PATH` lookup or environment-selected executable. Test executable roots and PID fixtures require a separate explicit opt-in and are unavailable in production.
 
 ## Catalogue limits
 
