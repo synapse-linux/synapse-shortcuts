@@ -30,6 +30,8 @@ Each action owns one or two fixed commands. Commands use absolute paths and `pos
 
 Quickshell IPC scans at most 32,768 numeric `/proc` entries, requires the process UID to equal the caller UID, accepts only fixed Quickshell executable paths, and fails unless exactly one process matches. The validated decimal PID is passed to fixed `qs ipc --pid PID call synapse METHOD` argv; the target and method remain compile-time data.
 
+The independent context menu is bound by the compositor to release-only `Super_L` and `Super_R` chords. The release flag is compositor-owned rather than simulated by the C dispatcher. Existing `Super` combinations remain distinct bindings, while `Alt+Space`, `Shift+F10` and Menu are not consumed by this package.
+
 No action uses a shell, `system`, `popen`, `exec` text from data, `PATH` lookup or environment-selected executable. Test executable roots and PID fixtures require a separate explicit opt-in and are unavailable in production.
 
 ## Catalogue limits

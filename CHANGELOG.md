@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.4
+
+- Replace `Alt+Space` with release-only left/right bare `Super` context-menu bindings.
+- Keep all existing `Super` combinations and application-owned context keys available.
+- Group both physical Super keys into one visible guide row.
+
 ## 0.2.0-alpha.3
 
 - Select exactly one same-UID Quickshell process through bounded `/proc` identity checks.

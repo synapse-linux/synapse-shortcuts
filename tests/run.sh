@@ -26,8 +26,8 @@ expect_exit() {
     }
 }
 
-[[ $($binary --version) == 'synapse-shortcuts 0.2.0-alpha.3' ]]
-[[ $($binary -V) == 'synapse-shortcuts 0.2.0-alpha.3' ]]
+[[ $($binary --version) == 'synapse-shortcuts 0.2.0-alpha.4' ]]
+[[ $($binary -V) == 'synapse-shortcuts 0.2.0-alpha.4' ]]
 "$binary" --help | grep -Fq 'synapse-shortcuts invoke ACTION_ID'
 expect_exit 2 "$binary"
 expect_exit 2 "$binary" unknown
@@ -42,7 +42,7 @@ import json,sys
 j=json.load(sys.stdin)
 assert j["schema"]=="synapse.shortcuts/v2"
 assert j["source"]=="synapse-defaults/v2"
-assert j["count"]==68 and len(j["items"])==68
+assert j["count"]==69 and len(j["items"])==69
 assert j["items"][0]=={
  "id":"shortcut-guide","category":"navigation","chord":"Super + K",
  "labelKey":"shortcut.guide","defaultLabel":"Keybindings","compatibility":"same",
@@ -50,7 +50,13 @@ assert j["items"][0]=={
 by_id={x["id"]:x for x in j["items"]}
 assert by_id["dedicated-fullscreen"]["compatibility"]=="synapse-semantic"
 assert by_id["workspace-parent"]["compatibility"]=="synapse-extension"
-assert by_id["window-context-menu"]["actionId"]=="window.context-menu"
+assert by_id["window-context-menu"]=={
+ "id":"window-context-menu","category":"window","chord":"Super",
+ "labelKey":"shortcut.window-context-menu","defaultLabel":"Active window context menu",
+ "compatibility":"synapse-extension","actionId":"window.context-menu",
+ "available":True,"executable":True}
+assert by_id["window-context-menu-right"]["compatibility"]=="alternative"
+assert by_id["window-context-menu-right"]["chord"]=="Super"
 assert by_id["move-window-drag"]["actionId"]=="window.drag-move"
 assert by_id["pseudo-window"]["actionId"]=="window.pseudo"
 assert by_id["scratchpad-toggle-alt"]["compatibility"]=="alternative"
@@ -80,7 +86,11 @@ assert {x["actionId"] for x in j["items"]}=={
 text=$(env "${common[@]}" LANG=it_IT.UTF-8 LC_ALL=it_IT.UTF-8 "$binary" list)
 printf '%s' "$text" | grep -Fq 'KEYBINDINGS'
 printf '%s' "$text" | grep -Fq 'Super + K'
-printf '%s' "$text" | grep -Fq 'Alt + Space'
+printf '%s\n' "$text" | grep -Eq '^Super[[:space:]]+-> Active window context menu$'
+if printf '%s' "$text" | grep -Fq 'Alt + Space'; then
+    echo 'retired Alt+Space binding remains' >&2
+    exit 1
+fi
 printf '%s' "$text" | grep -Fq 'Super + Ctrl + Shift + ='
 printf '%s' "$text" | grep -Fq 'trusted action'
 if printf '%s' "$text" | grep -q $'\033'; then
@@ -96,7 +106,7 @@ set -e
 printf '%s' "$audit" | python3 -c '
 import json,sys
 j=json.load(sys.stdin)
-assert j=={"schema":"synapse.shortcuts.audit/v2","itemCount":68,
+assert j=={"schema":"synapse.shortcuts.audit/v2","itemCount":69,
  "conflictCount":0,"declaredDifferenceCount":4,"trustedActionCount":63,
  "conflicts":[],"approved":True}
 '

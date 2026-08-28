@@ -3,7 +3,8 @@ shortcut-guide	navigation	Super + K	Super + K	shortcut.guide	Keybindings	same	gu
 synapse-menu	navigation	Super + Space	Super + Space	shortcut.menu	Synapse menu	same	menu.open
 synapse-menu-alt	navigation	Super + D	Super + D	shortcut.menu	Synapse menu	alternative	menu.open
 session-menu	system	Super + Escape	Super + Escape	shortcut.session-menu	Session menu	same	panel.session
-window-context-menu	window	Alt + Space	Alt + Space	shortcut.window-context-menu	Active window context menu	synapse-extension	window.context-menu
+window-context-menu	window	Super	Super + SUPER_L	shortcut.window-context-menu	Active window context menu	synapse-extension	window.context-menu
+window-context-menu-right	window	Super	Super + SUPER_R	shortcut.window-context-menu	Active window context menu	alternative	window.context-menu
 terminal	applications	Super + Return	Super + Return	shortcut.terminal	Terminal	same	app.terminal
 files	applications	Super + Shift + F	Super + Shift + F	shortcut.files	File manager	same	app.files
 close-window-w	window	Super + W	Super + W	shortcut.close-window	Close window	same	window.close

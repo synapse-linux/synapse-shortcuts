@@ -10,21 +10,23 @@ synapse-shortcuts audit --format json
 synapse-shortcuts invoke window.close --format json
 ```
 
-Version `0.2.0-alpha.3` provides the operational boundary needed by an Omarchy-style searchable keybinding guide:
+Version `0.2.0-alpha.4` provides the operational boundary needed by an Omarchy-style searchable keybinding guide and the independent Synapse window context menu:
 
-- 68 package-owned shortcut records;
+- 69 package-owned shortcut records, grouped into 64 visible guide rows;
 - 63 compile-time trusted action IDs;
 - `synapse.shortcuts/v2` catalogue JSON;
 - `synapse.shortcuts.invoke/v1` results;
 - direct fixed argv only, with no shell or command text in catalogue data;
 - exact same-UID Quickshell discovery and `qs ipc --pid PID` dispatch;
+- bare left or right `Super` release opens the context menu while `Super` combinations retain their meanings;
 - deterministic `en_US` console presentation and stable GUI label keys.
 
 The catalogue follows pinned Omarchy vocabulary when the same bounded capability exists. Differences remain explicit:
 
 - `Super+F` invokes guarded dedicated-workspace fullscreen;
 - `Super+Ctrl+Up/Down` navigates the Synapse parent/child topology;
-- `Alt+Space` opens the accepted bounded active-window context provider;
+- bare `Super` opens the independent bounded active-window context provider;
+- `Alt+Space`, `Shift+F10` and Menu remain application-owned or unassigned;
 - unavailable providers do not claim classic chords merely to fill the guide.
 
 This version adds the previously missing pseudo-window, scratchpad, window-cycle, twelve keyboard-resize and eleven extended media bindings. Alternative chords share a trusted action ID and may be presented on one guide row.
