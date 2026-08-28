@@ -1,39 +1,69 @@
-# id	category	chord	binding	label_it	label_en	compatibility
-shortcut-guide	navigation	Super + K	Super + K	Guida scorciatoie	Shortcut guide	same
-synapse-menu	navigation	Super + Space	Super + Space	Menu Synapse	Synapse menu	same
-synapse-menu-alt	navigation	Super + D	Super + D	Menu Synapse (alternativa)	Synapse menu (alternative)	alternative
-session-menu	system	Super + Escape	Super + Escape	Menu sessione	Session menu	same
-window-context-menu	window	Alt + Space	Alt + Space	Menu contestuale finestra	Active window context menu	synapse-extension
-terminal	applications	Super + Return	Super + Return	Terminale	Terminal	same
-files	applications	Super + Shift + F	Super + Shift + F	File manager	File manager	same
-close-window-w	window	Super + W	Super + W	Chiudi finestra	Close window	same
-close-window-q	window	Super + Q	Super + Q	Chiudi finestra (alternativa)	Close window (alternative)	alternative
-toggle-floating	window	Super + T	Super + T	Alterna tiling e floating	Toggle tiling/floating	same
-toggle-split	window	Super + J	Super + J	Alterna divisione finestra	Toggle window split	same
-move-window-drag	window	Super + Mouse 1 drag	Super + mouse:272	Sposta finestra	Move window	same
-resize-window-drag	window	Super + Mouse 2 drag	Super + mouse:273	Ridimensiona finestra	Resize window	same
-dedicated-fullscreen	window	Super + F	Super + F	Schermo intero su desktop dedicato	Dedicated-workspace fullscreen	synapse-semantic
-workspace-1	workspace	Super + 1	Super + 1	Vai al desktop base 1	Switch to base desktop 1	same
-workspace-2	workspace	Super + 2	Super + 2	Vai al desktop base 2	Switch to base desktop 2	same
-workspace-3	workspace	Super + 3	Super + 3	Vai al desktop base 3	Switch to base desktop 3	same
-workspace-4	workspace	Super + 4	Super + 4	Vai al desktop base 4	Switch to base desktop 4	same
-workspace-parent	workspace	Super + Ctrl + Up	Super + Ctrl + Up	Vai al desktop padre	Move to parent desktop	synapse-extension
-workspace-child	workspace	Super + Ctrl + Down	Super + Ctrl + Down	Vai al desktop figlio	Move to child desktop	synapse-extension
-focus-left	window	Super + Left	Super + Left	Focus finestra a sinistra	Focus left window	same
-focus-right	window	Super + Right	Super + Right	Focus finestra a destra	Focus right window	same
-focus-up	window	Super + Up	Super + Up	Focus finestra sopra	Focus upper window	same
-focus-down	window	Super + Down	Super + Down	Focus finestra sotto	Focus lower window	same
-swap-left	window	Super + Shift + Left	Super + Shift + Left	Scambia finestra a sinistra	Swap window left	same
-swap-right	window	Super + Shift + Right	Super + Shift + Right	Scambia finestra a destra	Swap window right	same
-swap-up	window	Super + Shift + Up	Super + Shift + Up	Scambia finestra sopra	Swap window up	same
-swap-down	window	Super + Shift + Down	Super + Shift + Down	Scambia finestra sotto	Swap window down	same
-theme-picker	style	Super + Ctrl + Shift + Space	Super + Ctrl + Shift + Space	Scegli tema	Choose theme	same
-background-picker	style	Super + Ctrl + Space	Super + Ctrl + Space	Scegli sfondo	Choose background	same
-audio-panel	system	Super + Ctrl + A	Super + Ctrl + A	Pannello audio	Audio panel	same
-bluetooth-panel	system	Super + Ctrl + B	Super + Ctrl + B	Pannello Bluetooth	Bluetooth panel	same
-network-panel	system	Super + Ctrl + W	Super + Ctrl + W	Pannello rete	Network panel	same
-brightness-up	media	Brightness Up	XF86MonBrightnessUp	Aumenta luminosità	Brightness up	same
-brightness-down	media	Brightness Down	XF86MonBrightnessDown	Riduci luminosità	Brightness down	same
-volume-up	media	Volume Up	XF86AudioRaiseVolume	Aumenta volume	Volume up	same
-volume-down	media	Volume Down	XF86AudioLowerVolume	Riduci volume	Volume down	same
-volume-mute	media	Mute	XF86AudioMute	Attiva o disattiva audio	Toggle audio mute	same
+# id	category	chord	binding	label_key	label_en	compatibility	action_id
+shortcut-guide	navigation	Super + K	Super + K	shortcut.guide	Keybindings	same	guide.open
+synapse-menu	navigation	Super + Space	Super + Space	shortcut.menu	Synapse menu	same	menu.open
+synapse-menu-alt	navigation	Super + D	Super + D	shortcut.menu	Synapse menu	alternative	menu.open
+session-menu	system	Super + Escape	Super + Escape	shortcut.session-menu	Session menu	same	panel.session
+window-context-menu	window	Alt + Space	Alt + Space	shortcut.window-context-menu	Active window context menu	synapse-extension	window.context-menu
+terminal	applications	Super + Return	Super + Return	shortcut.terminal	Terminal	same	app.terminal
+files	applications	Super + Shift + F	Super + Shift + F	shortcut.files	File manager	same	app.files
+close-window-w	window	Super + W	Super + W	shortcut.close-window	Close window	same	window.close
+close-window-q	window	Super + Q	Super + Q	shortcut.close-window	Close window	alternative	window.close
+toggle-floating	window	Super + T	Super + T	shortcut.toggle-floating	Toggle window floating/tiling	same	window.toggle-floating
+toggle-split	window	Super + J	Super + J	shortcut.toggle-split	Toggle window split	same	window.toggle-split
+pseudo-window	window	Super + P	Super + P	shortcut.pseudo-window	Pseudo window	same	window.pseudo
+move-window-drag	window	Super + Mouse 1 drag	Super + mouse:272	shortcut.move-window	Move window	same	window.drag-move
+resize-window-drag	window	Super + Mouse 2 drag	Super + mouse:273	shortcut.resize-window	Resize window	same	window.drag-resize
+dedicated-fullscreen	window	Super + F	Super + F	shortcut.dedicated-fullscreen	Dedicated-workspace fullscreen	synapse-semantic	window.dedicated-fullscreen
+scratchpad-toggle	workspace	Super + S	Super + S	shortcut.scratchpad-toggle	Toggle scratchpad	same	workspace.scratchpad-toggle
+scratchpad-toggle-alt	workspace	Super + ~	Super + grave	shortcut.scratchpad-toggle	Toggle scratchpad	alternative	workspace.scratchpad-toggle
+scratchpad-move	workspace	Super + Alt + S	Super + Alt + S	shortcut.scratchpad-move	Move window to scratchpad	same	window.scratchpad-move
+scratchpad-move-alt	workspace	Super + Shift + ~	Super + Shift + grave	shortcut.scratchpad-move	Move window to scratchpad	alternative	window.scratchpad-move
+cycle-window-next	window	Alt + Tab	Alt + Tab	shortcut.cycle-window-next	Focus next window	same	window.cycle-next
+cycle-window-previous	window	Alt + Shift + Tab	Alt + Shift + Tab	shortcut.cycle-window-previous	Focus previous window	same	window.cycle-previous
+workspace-1	workspace	Super + 1	Super + 1	shortcut.workspace-1	Switch to base desktop 1	same	workspace.base-1
+workspace-2	workspace	Super + 2	Super + 2	shortcut.workspace-2	Switch to base desktop 2	same	workspace.base-2
+workspace-3	workspace	Super + 3	Super + 3	shortcut.workspace-3	Switch to base desktop 3	same	workspace.base-3
+workspace-4	workspace	Super + 4	Super + 4	shortcut.workspace-4	Switch to base desktop 4	same	workspace.base-4
+workspace-parent	workspace	Super + Ctrl + Up	Super + Ctrl + Up	shortcut.workspace-parent	Move to parent desktop	synapse-extension	workspace.parent
+workspace-child	workspace	Super + Ctrl + Down	Super + Ctrl + Down	shortcut.workspace-child	Move to child desktop	synapse-extension	workspace.child
+focus-left	window	Super + Left	Super + Left	shortcut.focus-left	Focus left window	same	window.focus-left
+focus-right	window	Super + Right	Super + Right	shortcut.focus-right	Focus right window	same	window.focus-right
+focus-up	window	Super + Up	Super + Up	shortcut.focus-up	Focus upper window	same	window.focus-up
+focus-down	window	Super + Down	Super + Down	shortcut.focus-down	Focus lower window	same	window.focus-down
+swap-left	window	Super + Shift + Left	Super + Shift + Left	shortcut.swap-left	Swap window left	same	window.swap-left
+swap-right	window	Super + Shift + Right	Super + Shift + Right	shortcut.swap-right	Swap window right	same	window.swap-right
+swap-up	window	Super + Shift + Up	Super + Shift + Up	shortcut.swap-up	Swap window up	same	window.swap-up
+swap-down	window	Super + Shift + Down	Super + Shift + Down	shortcut.swap-down	Swap window down	same	window.swap-down
+resize-left-100	window	Super + -	Super + code:20	shortcut.resize-left-100	Expand window left	same	window.resize-left-100
+resize-right-100	window	Super + =	Super + code:21	shortcut.resize-right-100	Shrink window left	same	window.resize-right-100
+resize-up-100	window	Super + Shift + -	Super + Shift + code:20	shortcut.resize-up-100	Shrink window up	same	window.resize-up-100
+resize-down-100	window	Super + Shift + =	Super + Shift + code:21	shortcut.resize-down-100	Expand window down	same	window.resize-down-100
+resize-left-25	window	Super + Alt + -	Super + Alt + code:20	shortcut.resize-left-25	Expand window left a little	same	window.resize-left-25
+resize-right-25	window	Super + Alt + =	Super + Alt + code:21	shortcut.resize-right-25	Shrink window left a little	same	window.resize-right-25
+resize-up-25	window	Super + Shift + Alt + -	Super + Shift + Alt + code:20	shortcut.resize-up-25	Shrink window up a little	same	window.resize-up-25
+resize-down-25	window	Super + Shift + Alt + =	Super + Shift + Alt + code:21	shortcut.resize-down-25	Expand window down a little	same	window.resize-down-25
+resize-left-300	window	Super + Ctrl + -	Super + Ctrl + code:20	shortcut.resize-left-300	Expand window left a lot	same	window.resize-left-300
+resize-right-300	window	Super + Ctrl + =	Super + Ctrl + code:21	shortcut.resize-right-300	Shrink window left a lot	same	window.resize-right-300
+resize-up-300	window	Super + Ctrl + Shift + -	Super + Ctrl + Shift + code:20	shortcut.resize-up-300	Shrink window up a lot	same	window.resize-up-300
+resize-down-300	window	Super + Ctrl + Shift + =	Super + Ctrl + Shift + code:21	shortcut.resize-down-300	Expand window down a lot	same	window.resize-down-300
+theme-picker	style	Super + Ctrl + Shift + Space	Super + Ctrl + Shift + Space	shortcut.theme-picker	Theme menu	same	theme.choose
+background-picker	style	Super + Ctrl + Space	Super + Ctrl + Space	shortcut.background-picker	Background switcher	same	background.choose
+audio-panel	system	Super + Ctrl + A	Super + Ctrl + A	shortcut.audio-panel	Audio controls	same	panel.audio
+bluetooth-panel	system	Super + Ctrl + B	Super + Ctrl + B	shortcut.bluetooth-panel	Bluetooth controls	same	panel.bluetooth
+network-panel	system	Super + Ctrl + W	Super + Ctrl + W	shortcut.network-panel	Wi-Fi controls	same	panel.network
+brightness-up	media	Brightness Up	XF86MonBrightnessUp	shortcut.brightness-up	Brightness up	same	brightness.up
+brightness-down	media	Brightness Down	XF86MonBrightnessDown	shortcut.brightness-down	Brightness down	same	brightness.down
+brightness-maximum	media	Shift + Brightness Up	Shift + XF86MonBrightnessUp	shortcut.brightness-maximum	Brightness maximum	same	brightness.maximum
+brightness-minimum	media	Shift + Brightness Down	Shift + XF86MonBrightnessDown	shortcut.brightness-minimum	Brightness minimum	same	brightness.minimum
+brightness-up-precise	media	Alt + Brightness Up	Alt + XF86MonBrightnessUp	shortcut.brightness-up-precise	Brightness up precise	same	brightness.up-precise
+brightness-down-precise	media	Alt + Brightness Down	Alt + XF86MonBrightnessDown	shortcut.brightness-down-precise	Brightness down precise	same	brightness.down-precise
+volume-up	media	Volume Up	XF86AudioRaiseVolume	shortcut.volume-up	Volume up	same	volume.up
+volume-down	media	Volume Down	XF86AudioLowerVolume	shortcut.volume-down	Volume down	same	volume.down
+volume-mute	media	Mute	XF86AudioMute	shortcut.volume-mute	Mute	same	volume.mute
+microphone-mute	media	Microphone Mute	XF86AudioMicMute	shortcut.microphone-mute	Mute microphone	same	microphone.mute
+volume-up-precise	media	Alt + Volume Up	Alt + XF86AudioRaiseVolume	shortcut.volume-up-precise	Volume up precise	same	volume.up-precise
+volume-down-precise	media	Alt + Volume Down	Alt + XF86AudioLowerVolume	shortcut.volume-down-precise	Volume down precise	same	volume.down-precise
+media-next	media	Next Track	XF86AudioNext	shortcut.media-next	Next track	same	media.next
+media-pause	media	Pause	XF86AudioPause	shortcut.media-play-pause	Pause	same	media.play-pause
+media-play	media	Play	XF86AudioPlay	shortcut.media-play-pause	Play	same	media.play-pause
+media-previous	media	Previous Track	XF86AudioPrev	shortcut.media-previous	Previous track	same	media.previous

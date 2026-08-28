@@ -1,37 +1,48 @@
 # synapse-shortcuts
 
-First-party C17 shortcut catalogue and conflict auditor for Synapse Linux.
+First-party C17 shortcut catalogue, conflict auditor and opaque trusted-action dispatcher for Synapse Linux.
 
 ```sh
 synapse-shortcuts list
-synapse-shortcuts list --format json --locale it-IT
-synapse-shortcuts list --query desktop
+synapse-shortcuts list --format json
+synapse-shortcuts list --query scratchpad
 synapse-shortcuts audit --format json
+synapse-shortcuts invoke window.close --format json
 ```
 
-The Alpha 2 catalogue follows the pinned Omarchy shortcut vocabulary where the
-corresponding Synapse capability exists. Differences are explicit:
+Version `0.2.0-alpha.1` provides the operational boundary needed by an Omarchy-style searchable keybinding guide:
+
+- 68 package-owned shortcut records;
+- 63 compile-time trusted action IDs;
+- `synapse.shortcuts/v2` catalogue JSON;
+- `synapse.shortcuts.invoke/v1` results;
+- direct fixed argv only, with no shell or command text in catalogue data;
+- deterministic `en_US` console presentation and stable GUI label keys.
+
+The catalogue follows pinned Omarchy vocabulary when the same bounded capability exists. Differences remain explicit:
 
 - `Super+F` invokes guarded dedicated-workspace fullscreen;
 - `Super+Ctrl+Up/Down` navigates the Synapse parent/child topology;
 - `Alt+Space` opens the independent classic active-window context menu;
-- `Super` plus primary/secondary mouse drag moves/resizes windows;
 - unavailable providers do not claim classic chords merely to fill the guide.
 
-The guide is deliberately view-only. Labels and selected rows never become
-commands. The graphical overlay consumes `synapse.shortcuts/v1`, rejects unknown
-majors and performs bounded presentation-only filtering.
+This version adds the previously missing pseudo-window, scratchpad, window-cycle, twelve keyboard-resize and eleven extended media bindings. Alternative chords share a trusted action ID and may be presented on one guide row.
+
+## Trust boundary
+
+`data/defaults.tsv` contains display metadata and opaque action IDs only. It cannot introduce executable paths, dispatcher expressions or arguments. Every accepted action ID must exist in `src/actions.c`, where its absolute argv is compile-time data.
+
+The GUI may pass one validated action ID to:
+
+```text
+synapse-shortcuts invoke ACTION_ID --format json
+```
+
+The C core revalidates that the ID is both registered and present in the immutable catalogue before dispatch. Unknown IDs fail closed.
 
 ## Conflict policy
 
-Chord comparison ignores modifier order and case. Duplicate normalized chords
-make `list` fail closed and make `audit` return exit 4 with explicit records.
-Aliases use different chords and remain separate catalogue rows.
-
-Classic chords reserved for future compatible providers remain unbound rather
-than being repurposed. In particular, Alpha 2 does not claim `Super+V`,
-`Super+L`, `Super+Shift+E`, `Super+Tab` or workspace-move chords until their
-bounded Synapse actions exist.
+Chord comparison ignores modifier order and case. Duplicate normalized chords make `list` fail closed and make `audit` return exit 4 with explicit records. Classic chords whose compatible providers are absent remain unbound rather than being repurposed.
 
 ## Build
 

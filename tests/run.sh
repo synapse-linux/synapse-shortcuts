@@ -26,71 +26,81 @@ expect_exit() {
     }
 }
 
-[[ $("$binary" --version) == 'synapse-shortcuts 0.1.0-alpha.2' ]]
-[[ $("$binary" -V) == 'synapse-shortcuts 0.1.0-alpha.2' ]]
-"$binary" --help | grep -Fq 'synapse-shortcuts audit'
+[[ $($binary --version) == 'synapse-shortcuts 0.2.0-alpha.1' ]]
+[[ $($binary -V) == 'synapse-shortcuts 0.2.0-alpha.1' ]]
+"$binary" --help | grep -Fq 'synapse-shortcuts invoke ACTION_ID'
 expect_exit 2 "$binary"
 expect_exit 2 "$binary" unknown
 expect_exit 2 env "${common[@]}" "$binary" list --format yaml
-expect_exit 2 env "${common[@]}" "$binary" list --locale fr-FR
+expect_exit 2 env "${common[@]}" "$binary" list --locale it-IT
 expect_exit 2 env "${common[@]}" "$binary" audit --query x
+expect_exit 2 env "${common[@]}" "$binary" invoke
 
-json=$(env "${common[@]}" "$binary" list --format json --locale it-IT)
-printf '%s' "$json" | python -c '
+json=$(env "${common[@]}" "$binary" list --format json)
+printf '%s' "$json" | python3 -c '
 import json,sys
 j=json.load(sys.stdin)
-assert j["schema"]=="synapse.shortcuts/v1"
-assert j["locale"]=="it-IT" and j["source"]=="synapse-defaults/v1"
-assert j["count"]==38 and len(j["items"])==38
+assert j["schema"]=="synapse.shortcuts/v2"
+assert j["source"]=="synapse-defaults/v2"
+assert j["count"]==68 and len(j["items"])==68
 assert j["items"][0]=={
- "id":"shortcut-guide","category":"navigation","categoryLabel":"Navigazione",
- "chord":"Super + K","label":"Guida scorciatoie","compatibility":"same","available":True}
+ "id":"shortcut-guide","category":"navigation","chord":"Super + K",
+ "labelKey":"shortcut.guide","defaultLabel":"Keybindings","compatibility":"same",
+ "actionId":"guide.open","available":True,"executable":True}
 by_id={x["id"]:x for x in j["items"]}
 assert by_id["dedicated-fullscreen"]["compatibility"]=="synapse-semantic"
 assert by_id["workspace-parent"]["compatibility"]=="synapse-extension"
-assert by_id["window-context-menu"]=={
- "id":"window-context-menu","category":"window","categoryLabel":"Finestre",
- "chord":"Alt + Space","label":"Menu contestuale finestra",
- "compatibility":"synapse-extension","available":True}
-assert by_id["move-window-drag"]["chord"]=="Super + Mouse 1 drag"
-assert by_id["resize-window-drag"]["chord"]=="Super + Mouse 2 drag"
+assert by_id["window-context-menu"]["actionId"]=="window.context-menu"
+assert by_id["move-window-drag"]["actionId"]=="window.drag-move"
+assert by_id["pseudo-window"]["actionId"]=="window.pseudo"
+assert by_id["scratchpad-toggle-alt"]["compatibility"]=="alternative"
+assert by_id["resize-down-300"]["chord"]=="Super + Ctrl + Shift + ="
+assert by_id["microphone-mute"]["actionId"]=="microphone.mute"
+assert by_id["media-play"]["actionId"]=="media.play-pause"
 assert j["semantics"]=={
- "viewOnly":True,"liveOverridesIncluded":False,"selectionExecutable":False}
+ "liveOverridesIncluded":False,"selectionExecutable":True,
+ "dispatchBoundary":"opaque-action-id","maxItems":128}
 '
 
-json_en=$(env "${common[@]}" "$binary" list --format json --locale en-US)
-printf '%s' "$json_en" | python -c '
+json_it=$(env "${common[@]}" LANG=it_IT.UTF-8 LC_ALL=it_IT.UTF-8 \
+    "$binary" list --format json)
+[[ $json == "$json_it" ]] || {
+    echo 'JSON output changed with locale' >&2
+    exit 1
+}
+
+filtered=$(env "${common[@]}" "$binary" list --format json --query scratchpad)
+printf '%s' "$filtered" | python3 -c '
 import json,sys
-j=json.load(sys.stdin); assert j["items"][0]["label"]=="Shortcut guide"
-assert j["items"][0]["categoryLabel"]=="Navigation"
+j=json.load(sys.stdin);assert j["query"]=="scratchpad" and j["count"]==4
+assert {x["actionId"] for x in j["items"]}=={
+ "workspace.scratchpad-toggle","window.scratchpad-move"}
 '
 
-filtered=$(env "${common[@]}" "$binary" list --format json --locale en-US --query Bluetooth)
-printf '%s' "$filtered" | python -c '
-import json,sys
-j=json.load(sys.stdin);assert j["query"]=="Bluetooth" and j["count"]==1
-assert j["items"][0]["id"]=="bluetooth-panel"
-'
-
-text=$(env "${common[@]}" "$binary" list --locale it-IT)
-printf '%s' "$text" | grep -Fq 'SCORCIATOIE SYNAPSE'
+text=$(env "${common[@]}" LANG=it_IT.UTF-8 LC_ALL=it_IT.UTF-8 "$binary" list)
+printf '%s' "$text" | grep -Fq 'KEYBINDINGS'
 printf '%s' "$text" | grep -Fq 'Super + K'
 printf '%s' "$text" | grep -Fq 'Alt + Space'
-printf '%s' "$text" | grep -Fq 'Super + Mouse 1 drag'
-printf '%s' "$text" | grep -Fq 'Guida di sola lettura'
+printf '%s' "$text" | grep -Fq 'Super + Ctrl + Shift + ='
+printf '%s' "$text" | grep -Fq 'trusted action'
 if printf '%s' "$text" | grep -q $'\033'; then
     echo 'text output contains ANSI' >&2
     exit 1
 fi
 
+set +e
 audit=$(env "${common[@]}" "$binary" audit --format json)
-printf '%s' "$audit" | python -c '
+audit_rc=$?
+set -e
+[[ $audit_rc -eq 0 ]]
+printf '%s' "$audit" | python3 -c '
 import json,sys
 j=json.load(sys.stdin)
-assert j=={"schema":"synapse.shortcuts.audit/v1","itemCount":38,
- "conflictCount":0,"declaredDifferenceCount":4,"conflicts":[],"approved":True}
+assert j=={"schema":"synapse.shortcuts.audit/v2","itemCount":68,
+ "conflictCount":0,"declaredDifferenceCount":4,"trustedActionCount":63,
+ "conflicts":[],"approved":True}
 '
-env "${common[@]}" "$binary" audit --locale it-IT | grep -Fq 'audit=PASS'
+env "${common[@]}" "$binary" audit | grep -Fq 'audit=PASS'
 
 set +e
 duplicate=$(SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1 \
@@ -99,7 +109,7 @@ duplicate=$(SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1 \
 duplicate_rc=$?
 set -e
 [[ $duplicate_rc -eq 4 ]]
-printf '%s' "$duplicate" | python -c '
+printf '%s' "$duplicate" | python3 -c '
 import json,sys
 j=json.load(sys.stdin);assert j["conflictCount"]==1 and not j["approved"]
 c=j["conflicts"][0];assert c["firstId"]=="first" and c["secondId"]=="second"
@@ -109,19 +119,21 @@ expect_exit 1 env SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1 \
 expect_exit 1 env SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1 \
     SYNAPSE_SHORTCUTS_DATA="$repo/tests/fixtures/malformed.tsv" "$binary" list
 
-python - "$tmp" <<'PY'
+python3 - "$tmp" <<'PY'
 import pathlib,sys
 root=pathlib.Path(sys.argv[1])
-header='# id\tcategory\tchord\tbinding\tlabel_it\tlabel_en\tcompatibility\n'
+header='# id\tcategory\tchord\tbinding\tlabel_key\tlabel_en\tcompatibility\taction_id\n'
 (root/'too-many.tsv').write_text(header+''.join(
- f'id-{i}\tnavigation\tF{i}\tF{i}\tAzione {i}\tAction {i}\tsame\n' for i in range(1,66)))
-(root/'oversized.tsv').write_bytes(b'#'+b'x'*(65*1024))
-(root/'nul.tsv').write_bytes(header.encode()+b'good\tnavigation\tF1\tF1\tBuona\x00Cattiva\tGood\tsame\n')
-(root/'control.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tBad\x1bName\tBad\tsame\n')
-(root/'invalid-utf8.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tBad\xc0\xaf\tBad\tsame\n')
-(root/'truncated-utf8.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tBad\xe2\tBad\tsame\n')
+ f'id-{i}\tnavigation\tF{i}\tF{i}\tshortcut.id-{i}\tAction {i}\tsame\tmenu.open\n'
+ for i in range(1,130)))
+(root/'oversized.tsv').write_bytes(b'#'+b'x'*(129*1024))
+(root/'nul.tsv').write_bytes(header.encode()+b'good\tnavigation\tF1\tF1\tshortcut.good\tBad\x00Name\tsame\tmenu.open\n')
+(root/'control.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tshortcut.bad\tBad\x1bName\tsame\tmenu.open\n')
+(root/'invalid-utf8.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tshortcut.bad\tBad\xc0\xaf\tsame\tmenu.open\n')
+(root/'truncated-utf8.tsv').write_bytes(header.encode()+b'bad\tnavigation\tF1\tF1\tshortcut.bad\tBad\xe2\tsame\tmenu.open\n')
+(root/'unknown-action.tsv').write_text(header+'bad\tnavigation\tF1\tF1\tshortcut.bad\tBad\tsame\tunknown.action\n')
 PY
-for bad in too-many.tsv oversized.tsv nul.tsv control.tsv invalid-utf8.tsv truncated-utf8.tsv; do
+for bad in too-many.tsv oversized.tsv nul.tsv control.tsv invalid-utf8.tsv truncated-utf8.tsv unknown-action.tsv; do
     expect_exit 1 env SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1 \
         SYNAPSE_SHORTCUTS_DATA="$tmp/$bad" "$binary" list --format json
 done
@@ -133,8 +145,51 @@ expect_exit 1 env SYNAPSE_SHORTCUTS_DATA="$repo/data/defaults.tsv" "$binary" lis
 long_query=$(printf 'x%.0s' {1..65})
 expect_exit 2 env "${common[@]}" "$binary" list --query "$long_query"
 
+# Exercise fixed direct argv through a root-scoped test fixture. The production
+# registry remains compile-time and never reads commands from catalogue data.
+test_root="$tmp/action-root"
+log="$tmp/action.log"
+install -d "$test_root/usr/bin"
+for name in hyprctl qs synapse-workspaces wpctl brightnessctl playerctl; do
+    cat >"$test_root/usr/bin/$name" <<'SH'
+#!/bin/sh
+printf '%s\t%s\n' "${0##*/}" "$*" >>"$SYNAPSE_SHORTCUTS_TEST_LOG"
+SH
+    chmod +x "$test_root/usr/bin/$name"
+done
+action_env=(
+    "${common[@]}"
+    SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1
+    SYNAPSE_SHORTCUTS_TEST_ROOT="$test_root"
+    SYNAPSE_SHORTCUTS_TEST_LOG="$log"
+)
+
+result=$(env "${action_env[@]}" "$binary" invoke window.close --format json)
+printf '%s' "$result" | python3 -c '
+import json,sys
+j=json.load(sys.stdin);assert j=={
+ "schema":"synapse.shortcuts.invoke/v1","actionId":"window.close","dispatched":True}
+'
+env "${action_env[@]}" "$binary" invoke window.cycle-next --format json >/dev/null
+env "${action_env[@]}" "$binary" invoke menu.open --format json >/dev/null
+env "${action_env[@]}" "$binary" invoke workspace.base-3 --format json >/dev/null
+env "${action_env[@]}" "$binary" invoke volume.mute --format json >/dev/null
+grep -Fqx $'hyprctl\tdispatch hl.dsp.window.close()' "$log"
+grep -Fqx $'hyprctl\tdispatch hl.dsp.window.cycle_next()' "$log"
+grep -Fqx $'hyprctl\tdispatch hl.dsp.window.bring_to_top()' "$log"
+grep -Fqx $'qs\t-c synapse ipc call synapse menu' "$log"
+grep -Fqx $'synapse-workspaces\tactivate base:3 --format json' "$log"
+grep -Fqx $'wpctl\tset-mute @DEFAULT_AUDIO_SINK@ toggle' "$log"
+expect_exit 3 env "${action_env[@]}" "$binary" invoke unknown.action --format json
+expect_exit 2 env "${common[@]}" SYNAPSE_SHORTCUTS_TEST_ROOT="$test_root" \
+    "$binary" invoke window.close --format json
+
 if grep -R -E 'system\(|popen\(|execl\(|/bin/(sh|bash)' "$repo/src"; then
-    echo 'shortcut core contains a command execution primitive' >&2
+    echo 'shortcut core contains a shell execution primitive' >&2
+    exit 1
+fi
+if grep -R -E 'getenv\("(PATH|SHELL)"\)|posix_spawnp' "$repo/src"; then
+    echo 'shortcut core selects an executable from the environment' >&2
     exit 1
 fi
 
