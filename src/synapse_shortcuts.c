@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 #define _POSIX_C_SOURCE 200809L
+#include "actions.h"
+
 #include <synapse/core.h>
 
 #include <ctype.h>
@@ -12,24 +14,25 @@
 #include <string.h>
 
 #ifndef SYNAPSE_SHORTCUTS_VERSION
-#define SYNAPSE_SHORTCUTS_VERSION "0.1.0-alpha.1"
+#define SYNAPSE_SHORTCUTS_VERSION "0.2.0-alpha.4"
 #endif
 #ifndef SYNAPSE_SHORTCUTS_DATA_DEFAULT
 #define SYNAPSE_SHORTCUTS_DATA_DEFAULT "/usr/share/synapse-shortcuts/defaults.tsv"
 #endif
 
-#define SHORTCUT_MAX_ITEMS 64U
-#define SHORTCUT_MAX_DATA (64U * 1024U)
+#define SHORTCUT_MAX_ITEMS 128U
+#define SHORTCUT_MAX_DATA (128U * 1024U)
 #define SHORTCUT_ID_MAX 63U
 #define SHORTCUT_CATEGORY_MAX 31U
 #define SHORTCUT_CHORD_MAX 63U
+#define SHORTCUT_LABEL_KEY_MAX 95U
 #define SHORTCUT_LABEL_MAX 127U
 #define SHORTCUT_COMPAT_MAX 31U
+#define SHORTCUT_ACTION_MAX 63U
 #define SHORTCUT_QUERY_MAX 64U
 #define SHORTCUT_ERROR_MAX 192U
 
 typedef enum { FORMAT_TEXT = 0, FORMAT_JSON = 1 } output_format;
-typedef enum { LOCALE_IT = 0, LOCALE_EN = 1 } presentation_locale;
 
 typedef struct {
     char id[SHORTCUT_ID_MAX + 1U];
@@ -37,9 +40,10 @@ typedef struct {
     char chord[SHORTCUT_CHORD_MAX + 1U];
     char binding[SHORTCUT_CHORD_MAX + 1U];
     char normalized[SHORTCUT_CHORD_MAX + 1U];
-    char label_it[SHORTCUT_LABEL_MAX + 1U];
+    char label_key[SHORTCUT_LABEL_KEY_MAX + 1U];
     char label_en[SHORTCUT_LABEL_MAX + 1U];
     char compatibility[SHORTCUT_COMPAT_MAX + 1U];
+    char action_id[SHORTCUT_ACTION_MAX + 1U];
 } shortcut_item;
 
 typedef struct {
@@ -54,14 +58,14 @@ typedef struct {
 
 typedef struct {
     output_format format;
-    presentation_locale locale;
     const char *query;
 } cli_options;
 
 static void usage(FILE *out) {
     fputs("Usage:\n"
-          "  synapse-shortcuts list [--format text|json] [--locale it-IT|en-US] [--query TEXT]\n"
-          "  synapse-shortcuts audit [--format text|json] [--locale it-IT|en-US]\n"
+          "  synapse-shortcuts list [--format text|json] [--query TEXT]\n"
+          "  synapse-shortcuts audit [--format text|json]\n"
+          "  synapse-shortcuts invoke ACTION_ID [--format text|json]\n"
           "  synapse-shortcuts --version\n", out);
 }
 
@@ -69,24 +73,9 @@ static bool string_equals(const char *left, const char *right) {
     return left && right && strcmp(left, right) == 0;
 }
 
-static presentation_locale environment_locale(void) {
-    const char *value = getenv("LC_ALL");
-    if (!value || !value[0]) value = getenv("LC_MESSAGES");
-    if (!value || !value[0]) value = getenv("LANG");
-    return value && (value[0] == 'i' || value[0] == 'I')
-        && (value[1] == 't' || value[1] == 'T') ? LOCALE_IT : LOCALE_EN;
-}
-
 static bool parse_format(const char *value, output_format *format) {
     if (string_equals(value, "text")) *format = FORMAT_TEXT;
     else if (string_equals(value, "json")) *format = FORMAT_JSON;
-    else return false;
-    return true;
-}
-
-static bool parse_locale(const char *value, presentation_locale *locale) {
-    if (string_equals(value, "it-IT")) *locale = LOCALE_IT;
-    else if (string_equals(value, "en-US")) *locale = LOCALE_EN;
     else return false;
     return true;
 }
@@ -213,7 +202,7 @@ static bool copy_field(char *destination, size_t size, const char *source) {
 }
 
 static bool parse_record(char *line, shortcut_item *item) {
-    char *fields[7] = {0};
+    char *fields[8] = {0};
     size_t count = 0U;
     fields[count++] = line;
     for (char *cursor = line; *cursor; cursor++) {
@@ -228,18 +217,20 @@ static bool parse_record(char *line, shortcut_item *item) {
         || !identifier(fields[1], SHORTCUT_CATEGORY_MAX) || !known_category(fields[1])
         || !bounded_plain_text(fields[2], SHORTCUT_CHORD_MAX, false)
         || !bounded_plain_text(fields[3], SHORTCUT_CHORD_MAX, false)
-        || !bounded_plain_text(fields[4], SHORTCUT_LABEL_MAX, true)
+        || !identifier(fields[4], SHORTCUT_LABEL_KEY_MAX)
         || !bounded_plain_text(fields[5], SHORTCUT_LABEL_MAX, true)
-        || !identifier(fields[6], SHORTCUT_COMPAT_MAX) || !known_compatibility(fields[6]))
+        || !identifier(fields[6], SHORTCUT_COMPAT_MAX) || !known_compatibility(fields[6])
+        || !shortcut_action_id_valid(fields[7]) || !shortcut_action_exists(fields[7]))
         return false;
     return copy_field(item->id, sizeof(item->id), fields[0])
         && copy_field(item->category, sizeof(item->category), fields[1])
         && copy_field(item->chord, sizeof(item->chord), fields[2])
         && copy_field(item->binding, sizeof(item->binding), fields[3])
         && normalize_chord(fields[3], item->normalized, sizeof(item->normalized))
-        && copy_field(item->label_it, sizeof(item->label_it), fields[4])
+        && copy_field(item->label_key, sizeof(item->label_key), fields[4])
         && copy_field(item->label_en, sizeof(item->label_en), fields[5])
-        && copy_field(item->compatibility, sizeof(item->compatibility), fields[6]);
+        && copy_field(item->compatibility, sizeof(item->compatibility), fields[6])
+        && copy_field(item->action_id, sizeof(item->action_id), fields[7]);
 }
 
 static const char *catalog_path(char *error, size_t error_size) {
@@ -319,27 +310,14 @@ static size_t find_conflicts(const shortcut_catalog *catalog,
     return count;
 }
 
-static const char *localized_label(const shortcut_item *item, presentation_locale locale) {
-    return locale == LOCALE_IT ? item->label_it : item->label_en;
-}
-
-static const char *localized_category(const char *category, presentation_locale locale) {
-    if (locale == LOCALE_EN) {
-        if (strcmp(category, "navigation") == 0) return "Navigation";
-        if (strcmp(category, "system") == 0) return "System";
-        if (strcmp(category, "applications") == 0) return "Applications";
-        if (strcmp(category, "window") == 0) return "Windows";
-        if (strcmp(category, "workspace") == 0) return "Desktops";
-        if (strcmp(category, "style") == 0) return "Style";
-        return "Media";
-    }
-    if (strcmp(category, "navigation") == 0) return "Navigazione";
-    if (strcmp(category, "system") == 0) return "Sistema";
-    if (strcmp(category, "applications") == 0) return "Applicazioni";
-    if (strcmp(category, "window") == 0) return "Finestre";
-    if (strcmp(category, "workspace") == 0) return "Desktop";
-    if (strcmp(category, "style") == 0) return "Stile";
-    return "Multimedia";
+static const char *category_label(const char *category) {
+    if (strcmp(category, "navigation") == 0) return "Navigation";
+    if (strcmp(category, "system") == 0) return "System";
+    if (strcmp(category, "applications") == 0) return "Applications";
+    if (strcmp(category, "window") == 0) return "Windows";
+    if (strcmp(category, "workspace") == 0) return "Desktops";
+    if (strcmp(category, "style") == 0) return "Style";
+    return "Media";
 }
 
 static bool valid_query(const char *query) {
@@ -359,8 +337,8 @@ static size_t selected_indices(const shortcut_catalog *catalog, const cli_option
         if (options->query && options->query[0]) {
             char search[SHORTCUT_CHORD_MAX + SHORTCUT_LABEL_MAX + SHORTCUT_CATEGORY_MAX + 4U];
             snprintf(search, sizeof(search), "%s %s %s", catalog->items[index].chord,
-                     localized_label(&catalog->items[index], options->locale),
-                     localized_category(catalog->items[index].category, options->locale));
+                     catalog->items[index].label_en,
+                     category_label(catalog->items[index].category));
             score = synapse_fuzzy_score(options->query, search);
         }
         if (score <= 0) continue;
@@ -380,29 +358,19 @@ static size_t selected_indices(const shortcut_catalog *catalog, const cli_option
 static void render_list_text(const shortcut_catalog *catalog, const cli_options *options) {
     size_t indices[SHORTCUT_MAX_ITEMS];
     size_t count = selected_indices(catalog, options, indices);
-    printf("%s\n\n", options->locale == LOCALE_IT ? "SCORCIATOIE SYNAPSE" : "SYNAPSE SHORTCUTS");
-    printf("%-34s  %-42s  %s\n", options->locale == LOCALE_IT ? "TASTI" : "KEYS",
-           options->locale == LOCALE_IT ? "AZIONE" : "ACTION",
-           options->locale == LOCALE_IT ? "CATEGORIA" : "CATEGORY");
+    fputs("KEYBINDINGS\n\n", stdout);
     for (size_t position = 0U; position < count; position++) {
         const shortcut_item *item = &catalog->items[indices[position]];
-        printf("%-34s  %-42s  %s\n", item->chord,
-               localized_label(item, options->locale),
-               localized_category(item->category, options->locale));
+        printf("%-35s -> %s\n", item->chord, item->label_en);
     }
-    if (count == 0U)
-        printf("%s\n", options->locale == LOCALE_IT ? "Nessun risultato" : "No results");
-    printf("\n%s\n", options->locale == LOCALE_IT
-        ? "Guida di sola lettura: Invio non esegue comandi."
-        : "Read-only guide: Enter does not execute commands.");
+    if (count == 0U) fputs("No results\n", stdout);
+    fputs("\nSelect an entry in the graphical guide to run its trusted action.\n", stdout);
 }
 
 static void render_list_json(const shortcut_catalog *catalog, const cli_options *options) {
     size_t indices[SHORTCUT_MAX_ITEMS];
     size_t count = selected_indices(catalog, options, indices);
-    fputs("{\"schema\":\"synapse.shortcuts/v1\",\"locale\":", stdout);
-    synapse_json_string(stdout, options->locale == LOCALE_IT ? "it-IT" : "en-US");
-    fputs(",\"source\":\"synapse-defaults/v1\",\"query\":", stdout);
+    fputs("{\"schema\":\"synapse.shortcuts/v2\",\"source\":\"synapse-defaults/v2\",\"query\":", stdout);
     synapse_json_string(stdout, options->query ? options->query : "");
     printf(",\"count\":%zu,\"items\":[", count);
     for (size_t position = 0U; position < count; position++) {
@@ -410,37 +378,34 @@ static void render_list_json(const shortcut_catalog *catalog, const cli_options 
         if (position) fputc(',', stdout);
         fputs("{\"id\":", stdout); synapse_json_string(stdout, item->id);
         fputs(",\"category\":", stdout); synapse_json_string(stdout, item->category);
-        fputs(",\"categoryLabel\":", stdout);
-        synapse_json_string(stdout, localized_category(item->category, options->locale));
         fputs(",\"chord\":", stdout); synapse_json_string(stdout, item->chord);
-        fputs(",\"label\":", stdout); synapse_json_string(stdout, localized_label(item, options->locale));
+        fputs(",\"labelKey\":", stdout); synapse_json_string(stdout, item->label_key);
+        fputs(",\"defaultLabel\":", stdout); synapse_json_string(stdout, item->label_en);
         fputs(",\"compatibility\":", stdout); synapse_json_string(stdout, item->compatibility);
-        fputs(",\"available\":true}", stdout);
+        fputs(",\"actionId\":", stdout); synapse_json_string(stdout, item->action_id);
+        fputs(",\"available\":true,\"executable\":true}", stdout);
     }
-    fputs("],\"semantics\":{\"viewOnly\":true,\"liveOverridesIncluded\":false,"
-          "\"selectionExecutable\":false}}\n", stdout);
+    fputs("],\"semantics\":{\"liveOverridesIncluded\":false,"
+          "\"selectionExecutable\":true,\"dispatchBoundary\":\"opaque-action-id\","
+          "\"maxItems\":128}}\n", stdout);
 }
 
 static void render_audit_text(const shortcut_catalog *catalog,
-                              const shortcut_conflict *conflicts, size_t conflict_count,
-                              presentation_locale locale) {
+                              const shortcut_conflict *conflicts, size_t conflict_count) {
     size_t differences = 0U;
     for (size_t index = 0U; index < catalog->count; index++)
         if (strcmp(catalog->items[index].compatibility, "synapse-semantic") == 0
             || strcmp(catalog->items[index].compatibility, "synapse-extension") == 0)
             differences++;
-    printf("%s: %zu\n", locale == LOCALE_IT ? "Scorciatoie" : "Shortcuts", catalog->count);
-    printf("%s: %zu\n", locale == LOCALE_IT ? "Conflitti" : "Conflicts", conflict_count);
-    printf("%s: %zu\n", locale == LOCALE_IT ? "Differenze Synapse dichiarate"
-                                             : "Declared Synapse differences", differences);
+    printf("Shortcuts: %zu\nConflicts: %zu\nDeclared Synapse differences: %zu\n"
+           "Trusted actions: %zu\n", catalog->count, conflict_count, differences,
+           shortcut_action_count());
     for (size_t index = 0U; index < conflict_count; index++) {
         const shortcut_item *left = &catalog->items[conflicts[index].first];
         const shortcut_item *right = &catalog->items[conflicts[index].second];
         printf("  %s: %s / %s\n", left->chord, left->id, right->id);
     }
-    printf("%s\n", conflict_count == 0U
-        ? (locale == LOCALE_IT ? "audit=PASS" : "audit=PASS")
-        : (locale == LOCALE_IT ? "audit=CONFLITTO" : "audit=CONFLICT"));
+    printf("audit=%s\n", conflict_count == 0U ? "PASS" : "CONFLICT");
 }
 
 static void render_audit_json(const shortcut_catalog *catalog,
@@ -450,9 +415,10 @@ static void render_audit_json(const shortcut_catalog *catalog,
         if (strcmp(catalog->items[index].compatibility, "synapse-semantic") == 0
             || strcmp(catalog->items[index].compatibility, "synapse-extension") == 0)
             differences++;
-    printf("{\"schema\":\"synapse.shortcuts.audit/v1\",\"itemCount\":%zu,"
-           "\"conflictCount\":%zu,\"declaredDifferenceCount\":%zu,\"conflicts\":[",
-           catalog->count, conflict_count, differences);
+    printf("{\"schema\":\"synapse.shortcuts.audit/v2\",\"itemCount\":%zu,"
+           "\"conflictCount\":%zu,\"declaredDifferenceCount\":%zu,"
+           "\"trustedActionCount\":%zu,\"conflicts\":[",
+           catalog->count, conflict_count, differences, shortcut_action_count());
     for (size_t index = 0U; index < conflict_count; index++) {
         const shortcut_item *left = &catalog->items[conflicts[index].first];
         const shortcut_item *right = &catalog->items[conflicts[index].second];
@@ -468,13 +434,10 @@ static void render_audit_json(const shortcut_catalog *catalog,
 static bool parse_options(int argc, char **argv, int first, bool allow_query,
                           cli_options *options) {
     options->format = FORMAT_TEXT;
-    options->locale = environment_locale();
     options->query = NULL;
     for (int index = first; index < argc; index++) {
         if (strcmp(argv[index], "--format") == 0 && index + 1 < argc) {
             if (!parse_format(argv[++index], &options->format)) return false;
-        } else if (strcmp(argv[index], "--locale") == 0 && index + 1 < argc) {
-            if (!parse_locale(argv[++index], &options->locale)) return false;
         } else if (allow_query && strcmp(argv[index], "--query") == 0 && index + 1 < argc) {
             options->query = argv[++index];
             if (!valid_query(options->query)) return false;
@@ -483,8 +446,36 @@ static bool parse_options(int argc, char **argv, int first, bool allow_query,
     return true;
 }
 
+static bool catalog_has_action(const shortcut_catalog *catalog, const char *action_id) {
+    for (size_t index = 0U; index < catalog->count; index++)
+        if (strcmp(catalog->items[index].action_id, action_id) == 0) return true;
+    return false;
+}
+
+static int invoke_action(const shortcut_catalog *catalog, const char *action_id,
+                         output_format format) {
+    if (!shortcut_action_id_valid(action_id) || !catalog_has_action(catalog, action_id)) {
+        fprintf(stderr, "synapse-shortcuts: unknown action id: %s\n",
+                action_id ? action_id : "");
+        return 3;
+    }
+    int result = shortcut_action_invoke(action_id);
+    if (result != 0) {
+        fprintf(stderr, "synapse-shortcuts: action failed: %s\n", action_id);
+        return result;
+    }
+    if (format == FORMAT_JSON) {
+        fputs("{\"schema\":\"synapse.shortcuts.invoke/v1\",\"actionId\":", stdout);
+        synapse_json_string(stdout, action_id);
+        fputs(",\"dispatched\":true}\n", stdout);
+    } else printf("Dispatched: %s\n", action_id);
+    return 0;
+}
+
 int main(int argc, char **argv) {
-    setlocale(LC_ALL, "");
+    /* Human diagnostics and machine values never follow the session locale. */
+    setlocale(LC_ALL, "C");
+    setlocale(LC_CTYPE, "C.UTF-8");
     if (argc == 2 && (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-V") == 0)) {
         printf("synapse-shortcuts %s\n", SYNAPSE_SHORTCUTS_VERSION);
         return 0;
@@ -493,22 +484,35 @@ int main(int argc, char **argv) {
         usage(stdout);
         return 0;
     }
-    if (argc < 2 || (strcmp(argv[1], "list") != 0 && strcmp(argv[1], "audit") != 0)) {
+    if (argc < 2 || (strcmp(argv[1], "list") != 0
+                     && strcmp(argv[1], "audit") != 0
+                     && strcmp(argv[1], "invoke") != 0)) {
         usage(stderr);
         return 2;
     }
+
     bool listing = strcmp(argv[1], "list") == 0;
+    bool auditing = strcmp(argv[1], "audit") == 0;
+    bool invoking = strcmp(argv[1], "invoke") == 0;
+    int options_start = invoking ? 3 : 2;
+    if (invoking && argc < 3) {
+        usage(stderr);
+        return 2;
+    }
     cli_options options;
-    if (!parse_options(argc, argv, 2, listing, &options)) {
+    if (!parse_options(argc, argv, options_start, listing, &options)) {
         fputs("synapse-shortcuts: invalid option or value\n", stderr);
         return 2;
     }
+
     shortcut_catalog catalog;
     char error[SHORTCUT_ERROR_MAX] = "";
     if (!load_catalog(&catalog, error, sizeof(error))) {
         fprintf(stderr, "synapse-shortcuts: %s\n", error[0] ? error : "invalid catalogue");
         return 1;
     }
+    if (invoking) return invoke_action(&catalog, argv[2], options.format);
+
     shortcut_conflict conflicts[SHORTCUT_MAX_ITEMS];
     size_t conflict_count = find_conflicts(&catalog, conflicts);
     if (listing && conflict_count) {
@@ -520,7 +524,10 @@ int main(int argc, char **argv) {
         else render_list_text(&catalog, &options);
         return 0;
     }
-    if (options.format == FORMAT_JSON) render_audit_json(&catalog, conflicts, conflict_count);
-    else render_audit_text(&catalog, conflicts, conflict_count, options.locale);
-    return conflict_count == 0U ? 0 : 4;
+    if (auditing) {
+        if (options.format == FORMAT_JSON) render_audit_json(&catalog, conflicts, conflict_count);
+        else render_audit_text(&catalog, conflicts, conflict_count);
+        return conflict_count == 0U ? 0 : 4;
+    }
+    return 2;
 }
