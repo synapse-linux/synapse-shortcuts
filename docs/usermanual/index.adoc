@@ -1,0 +1,356 @@
+// SPDX-License-Identifier: MIT
+= synapse-shortcuts — User Manual
+:doctype: article
+:toc: left
+:toclevels: 3
+:icons: font
+:sectlinks:
+:sectanchors:
+
+This manual explains how to query, audit, and invoke desktop shortcuts with
+`synapse-shortcuts` (`0.2.0-alpha.4`), resolve duplicate chord conflicts (exit
+code `4`), understand `data/defaults.tsv` and Omarchy compatibility tags, and
+troubleshoot runtime errors.
+
+For software architecture, C4 diagrams, ADRs, and appendices, see
+link:../arc42/arc42-template.adoc[Architecture Documentation (arc42)].
+
+== Getting Started
+
+=== Prerequisites & Installation
+
+`synapse-shortcuts` runs standalone from any terminal (no Wayland session is
+required for `list` or `audit`). Invoking graphical or compositor actions
+requires the corresponding session binaries under `/usr/bin/`.
+
+Build, test, and install from source (requires a C17 compiler, `pkg-config`,
+and released `libsynapse-core`):
+
+[source,sh]
+----
+make
+make test
+make DESTDIR="$pkgdir" PREFIX=/usr install
+----
+
+Verify the installed binary and version:
+
+[source,sh]
+----
+synapse-shortcuts --version
+synapse-shortcuts --help
+----
+
+Expected output:
+
+[source,text]
+----
+synapse-shortcuts 0.2.0-alpha.4
+----
+
+NOTE: All CLI output, headings, usage text, and system error diagnostics are
+deterministic `en_US` regardless of your `LANG`, `LC_ALL`, or `LANGUAGE`
+environment settings. Graphical translations are provided by the Quickshell
+presentation host using each record's locale-neutral `labelKey`.
+
+== Viewing and Searching Shortcuts (`list`)
+
+=== Human-Readable Console Output
+
+List all 69 package-owned shortcut records:
+
+[source,sh]
+----
+synapse-shortcuts list
+----
+
+Sample trimmed output:
+
+[source,text]
+----
+KEYBINDINGS
+
+Super + K                           -> Keybindings
+Super + Space                       -> Synapse menu
+Super + D                           -> Synapse menu
+Super + Escape                      -> Session menu
+Super                               -> Active window context menu
+...
+
+Select an entry in the graphical guide to run its trusted action.
+----
+
+Filter shortcuts with fuzzy search (`--query`, up to 64 printable bytes,
+matching display chord, English label, and category label):
+
+[source,sh]
+----
+synapse-shortcuts list --query scratchpad
+----
+
+=== Machine-Readable JSON (`synapse.shortcuts/v2`)
+
+Export the full or filtered catalogue as locale-neutral JSON for scripts or the
+Quickshell keybinding guide:
+
+[source,sh]
+----
+synapse-shortcuts list --format json
+synapse-shortcuts list --format json --query scratchpad
+----
+
+Key top-level fields in `synapse.shortcuts/v2`:
+
+* `schema`: `"synapse.shortcuts/v2"`
+* `source`: `"synapse-defaults/v2"`
+* `count`: returned record count (`0`–`128`; `69` unfiltered)
+* `items`: array of objects containing `id`, `category`, `chord`, `labelKey`,
+  `defaultLabel`, `compatibility`, `actionId`, `available: true`, and
+  `executable: true`
+* `semantics`: `liveOverridesIncluded: false`, `selectionExecutable: true`,
+  `dispatchBoundary: "opaque-action-id"`, `maxItems: 128`
+
+// TODO: capture screenshot of the 800x500 Quickshell searchable keybinding guide showing grouped rows and compatibility tags.
+
+== Auditing Conflicts & Resolving Exit Code `4` (`audit`)
+
+`synapse-shortcuts audit` validates catalogue integrity and checks every pair
+of normalized bindings for chord collisions. Modifier order and letter case are
+ignored during comparison (for example, `Super + Ctrl + K` and
+`ctrl + super + k` both normalize to `SUPER+CTRL+K`).
+
+=== Running a Clean Audit
+
+[source,sh]
+----
+synapse-shortcuts audit
+synapse-shortcuts audit --format json
+----
+
+Sample JSON output for the clean default catalogue (exit code `0`):
+
+[source,json]
+----
+{
+  "schema": "synapse.shortcuts.audit/v2",
+  "itemCount": 69,
+  "conflictCount": 0,
+  "declaredDifferenceCount": 4,
+  "trustedActionCount": 63,
+  "conflicts": [],
+  "approved": true
+}
+----
+
+=== Resolving Duplicate Chord Conflicts (Exit Code `4`)
+
+When two records claim the same normalized chord:
+
+* `synapse-shortcuts list` **fails closed** with exit code `1` and prints
+  `synapse-shortcuts: catalogue contains conflicting chords` to `stderr`.
+* `synapse-shortcuts audit` prints the colliding pairs and exits with code
+  **`4`**.
+
+To diagnose and resolve a conflict:
+
+1. Run the JSON audit to inspect every collision pair:
++
+[source,sh]
+----
+synapse-shortcuts audit --format json
+echo "exit=$?"
+----
++
+Example conflict output (`exit=4`):
++
+[source,json]
+----
+{
+  "schema": "synapse.shortcuts.audit/v2",
+  "itemCount": 2,
+  "conflictCount": 1,
+  "declaredDifferenceCount": 0,
+  "trustedActionCount": 63,
+  "conflicts": [
+    {
+      "chord": "Super + Ctrl + K",
+      "firstId": "first",
+      "secondId": "second"
+    }
+  ],
+  "approved": false
+}
+----
+2. Locate both `firstId` and `secondId` in your catalogue TSV file (`data/defaults.tsv` during development).
+3. Compare column 4 (`binding`) of both rows after normalizing modifier order (`SUPER`, `CTRL`, `SHIFT`, `ALT`) and case. Remember that `CTRL` and `CONTROL` normalize identically.
+4. Change one row's `binding` (and matching display `chord`) to an unused chord, or remove the unintended duplicate row. Note that multiple *distinct* chords may legitimately share the same `action_id` and `label_key` (for example `Super + W` and `Super + Q` both invoke `window.close`).
+5. Re-run `synapse-shortcuts audit --format json` and confirm `conflictCount` is `0`, `approved` is `true`, and exit status is `0`.
+
+// TODO: capture screenshot of CLI terminal running `synapse-shortcuts audit --format json` on a conflicting fixture returning exit code 4.
+
+== Invoking Trusted Actions (`invoke`)
+
+Run a single compile-time trusted action by its opaque `actionId`:
+
+[source,sh]
+----
+synapse-shortcuts invoke window.close --format json
+synapse-shortcuts invoke menu.open
+----
+
+Successful JSON output (`synapse.shortcuts.invoke/v1`, exit code `0`):
+
+[source,json]
+----
+{"schema":"synapse.shortcuts.invoke/v1","actionId":"window.close","dispatched":true}
+----
+
+Security guarantees during `invoke`:
+
+* `ACTION_ID` must be syntactically valid (`<= 63` ASCII chars in `[a-z0-9-.]`),
+  present in the active immutable catalogue, and compiled into `src/actions.c`.
+* Unknown or uncatalogued IDs fail closed with exit code `3` and emit no
+  success JSON.
+* Actions targeting Quickshell IPC (`/usr/bin/qs`) automatically resolve the
+  single same-UID Quickshell PID from `/proc` and execute
+  `/usr/bin/qs ipc --pid PID call synapse <METHOD> [ARG]`.
+* Bare left or right `Super` release (`window.context-menu`) is handled by
+  Hyprland's compositor release trigger while preserving all `Super+<key>`
+  combinations and application-owned `Alt+Space`, `Shift+F10`, and Menu keys.
+
+// TODO: capture screenshot of the bare-Super active-window context menu invoked by `window.context-menu` in a live Wayland session.
+
+== Catalogue Format (`data/defaults.tsv`)
+
+The package catalogue installed at `/usr/share/synapse-shortcuts/defaults.tsv`
+is a plain UTF-8 tab-separated file with **8 required columns** per non-comment
+line:
+
+[source,text]
+----
+# id	category	chord	binding	label_key	label_en	compatibility	action_id
+shortcut-guide	navigation	Super + K	Super + K	shortcut.guide	Keybindings	same	guide.open
+----
+
+[cols="1,2,2,4",options="header"]
+|===
+|Col |Name |Limit / Format |Rules
+
+|1
+|`id`
+|`<= 63` bytes, `[a-z0-9-.]`
+|Unique across the entire catalogue.
+
+|2
+|`category`
+|Closed set (`<= 31` bytes)
+|One of `navigation`, `system`, `applications`, `window`, `workspace`, `style`, `media`.
+
+|3
+|`chord`
+|`<= 63` bytes, printable ASCII
+|Human display string (e.g., `Super + Mouse 1 drag`, `Super`).
+
+|4
+|`binding`
+|`<= 63` bytes, printable ASCII
+|Normalized binding key used for conflict detection (e.g., `Super + SUPER_L`, `Super + code:20`).
+
+|5
+|`label_key`
+|`<= 95` bytes, `[a-z0-9-.]`
+|Locale-neutral GUI translation key; shared keys group alternative chords onto one guide row.
+
+|6
+|`label_en`
+|`<= 127` bytes, strict UTF-8
+|Deterministic `en_US` console label and GUI fallback; rejects control chars and invalid UTF-8.
+
+|7
+|`compatibility`
+|Closed set (`<= 31` bytes)
+|One of `same`, `alternative`, `synapse-semantic`, `synapse-extension`.
+
+|8
+|`action_id`
+|`<= 63` bytes, `[a-z0-9-.]`
+|Must match one of the 63 compile-time trusted action IDs in `src/actions.c`.
+|===
+
+Hard file limits:
+
+* Maximum file size: **128 KiB** (`131,072` bytes), zero embedded NUL bytes.
+* Maximum entries: **128** records (blank lines and `#` comment lines are ignored).
+* Empty catalogues are rejected (`exit 1`).
+
+== Omarchy Compatibility Classification
+
+Every row in `data/defaults.tsv` explicitly classifies its relationship to
+pinned Omarchy keybinding conventions:
+
+[cols="2,5",options="header"]
+|===
+|Compatibility Tag |Meaning
+
+|`same`
+|Binding matches the pinned Omarchy chord for an equivalent bounded capability.
+
+|`alternative`
+|Additional non-colliding chord bound to an existing trusted action (e.g., `Super + Q` alongside `Super + W` for `window.close`, or right `Super_R` alongside left `Super_L` for `window.context-menu`).
+
+|`synapse-semantic`
+|Classic chord intentionally carries Synapse-specific semantics (`Super + F` -> guarded dedicated-workspace fullscreen). Counted in `declaredDifferenceCount`.
+
+|`synapse-extension`
+|Synapse-native capability with no classic equivalent (`Super` release -> `window.context-menu`, `Super + Ctrl + Up/Down` -> parent/child desktop topology). Counted in `declaredDifferenceCount`.
+|===
+
+Classic chords whose compatible providers do not exist on Synapse remain
+unbound rather than being repurposed for unrelated actions.
+
+== Testing Overrides (Opt-In Only)
+
+For isolated testing outside `/usr`, `synapse-shortcuts` supports explicit
+opt-in environment overrides (rejected in production if the matching allow flag
+is absent):
+
+* **Custom catalogue file:** set both `SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1` and
+  an absolute path in `SYNAPSE_SHORTCUTS_DATA`.
+* **Stub action executable root:** set `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1`,
+  a bounded absolute `SYNAPSE_SHORTCUTS_TEST_ROOT` (no `..` segments), and
+  (for `qs` actions) a positive integer `SYNAPSE_SHORTCUTS_TEST_QS_PID`.
+
+== Troubleshooting
+
+[cols="2,2,4",options="header"]
+|===
+|Symptom / Diagnostic |Exit Code |Cause & Resolution
+
+|`SYNAPSE_SHORTCUTS_DATA requires test-data opt-in`
+|`1`
+|`SYNAPSE_SHORTCUTS_DATA` is set without `SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1`. Unset the override for production use, or add the explicit opt-in during testing.
+
+|`cannot read shortcut catalogue: No such file or directory`
+|`1`
+|`/usr/share/synapse-shortcuts/defaults.tsv` is missing (package not installed) or test-data path does not exist. Install the package or verify the path.
+
+|`invalid shortcut catalogue line N` or `duplicate shortcut id at line N`
+|`1`
+|Line `N` violates TSV column count (8), field bounds, UTF-8 validity, known category/compatibility, unique `id`, or compiled `action_id` membership.
+
+|`catalogue contains conflicting chords` (`list`) / `audit=CONFLICT` (`audit`)
+|`1` (`list`) / `4` (`audit`)
+|Two entries normalize to the same chord. Run `synapse-shortcuts audit --format json` and follow <<_resolving_duplicate_chord_conflicts_exit_code_4>>.
+
+|`invalid option or value`
+|`2`
+|Unsupported flag (including retired `--locale`), invalid `--format` (must be `text` or `json`), `--query` longer than 64 bytes or containing control bytes, or unauthorized `SYNAPSE_SHORTCUTS_TEST_ROOT`.
+
+|`unknown action id: <id>`
+|`3`
+|The requested `ACTION_ID` is syntactically invalid, absent from `defaults.tsv`, or not compiled in `src/actions.c`. Run `synapse-shortcuts list --format json` to inspect valid `actionId` values.
+
+|`action failed: <id>` on `qs`-backed actions
+|`1`
+|Zero or multiple same-UID Quickshell (`qs`) instances are running, the target binary is missing from `/usr/bin/`, or the synchronous child exited non-zero / timed out after `5 s`. Ensure exactly one same-UID Quickshell process is active.
+|===

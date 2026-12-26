@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" role="img" aria-label="C4 Deployment View — synapse-shortcuts on Synapse Linux">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .subtitle { font-size: 12px; fill: #475569; }
+    .box-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+    .box-sub { font-size: 10px; fill: #e2e8f0; }
+    .group-label { font-size: 11px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+    .edge-label { font-size: 9.8px; fill: #334155; }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="980" height="520" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Deployment View — Synapse Linux Workstation</text>
+  <text x="28" y="54" class="subtitle">Single-host x86-64-baseline package layout, runtime library linkage, and optional Wayland session (arc42 §7).</text>
+
+  <!-- Host Node -->
+  <rect x="28" y="74" width="924" height="404" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="44" y="96" class="group-label">SYNAPSE LINUX WORKSTATION (x86-64 BASELINE, NO NETWORK SOCKET / NO DAEMON)</text>
+
+  <!-- Package Filesystem Node -->
+  <rect x="48" y="114" width="420" height="344" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+  <text x="64" y="136" class="group-label">IMMUTABLE PACKAGE FILESYSTEM (/usr)</text>
+
+  <rect x="66" y="152" width="384" height="86" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="258" y="176" text-anchor="middle" class="box-title">/usr/bin/synapse-shortcuts</text>
+  <text x="258" y="192" text-anchor="middle" class="box-sub">C17 PIE binary (-fPIE, -Wl,-z,relro,-z,now, -D_FORTIFY_SOURCE=3)</text>
+  <text x="258" y="207" text-anchor="middle" class="box-sub">-fstack-protector-strong -march=x86-64 -mtune=generic</text>
+  <text x="258" y="222" text-anchor="middle" class="box-sub">Links released /usr/lib/libsynapse-core.so</text>
+
+  <rect x="66" y="254" width="384" height="72" rx="6" fill="#475569" filter="url(#shadow)"/>
+  <text x="258" y="278" text-anchor="middle" class="box-title">/usr/share/synapse-shortcuts/defaults.tsv</text>
+  <text x="258" y="294" text-anchor="middle" class="box-sub">Package-owned declarative catalogue (0644, 69 records)</text>
+  <text x="258" y="309" text-anchor="middle" class="box-sub">Override blocked unless SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1</text>
+
+  <rect x="66" y="342" width="384" height="96" rx="6" fill="#64748b" filter="url(#shadow)"/>
+  <text x="258" y="366" text-anchor="middle" class="box-title">Installed Docs &amp; License Metadata</text>
+  <text x="258" y="383" text-anchor="middle" class="box-sub">/usr/share/doc/synapse-shortcuts/{README,CHANGELOG,architecture,json-contracts}.md</text>
+  <text x="258" y="399" text-anchor="middle" class="box-sub">/usr/share/licenses/synapse-shortcuts/{LICENSE,LICENSE-AUTHORITY.md}</text>
+  <text x="258" y="415" text-anchor="middle" class="box-sub">Reproducible build prefix maps (-ffile/debug/macro-prefix-map)</text>
+
+  <!-- Right Top: Optional Wayland Session -->
+  <rect x="506" y="114" width="426" height="206" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.4"/>
+  <text x="522" y="136" class="group-label">USER WAYLAND SESSION (OPTIONAL FOR HEADLESS CLI)</text>
+
+  <rect x="524" y="152" width="186" height="72" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="617" y="176" text-anchor="middle" class="box-title">Quickshell (qs)</text>
+  <text x="617" y="192" text-anchor="middle" class="box-sub">Same-UID GUI process</text>
+  <text x="617" y="207" text-anchor="middle" class="box-sub">Guide &amp; bare-Super menu</text>
+
+  <rect x="728" y="152" width="186" height="72" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="821" y="176" text-anchor="middle" class="box-title">Hyprland Compositor</text>
+  <text x="821" y="192" text-anchor="middle" class="box-sub">Owns physical bindings</text>
+  <text x="821" y="207" text-anchor="middle" class="box-sub">&amp; Super_L/R release flag</text>
+
+  <rect x="524" y="236" width="390" height="68" rx="6" fill="#475569" filter="url(#shadow)"/>
+  <text x="719" y="259" text-anchor="middle" class="box-title">Session Target Binaries (/usr/bin/*)</text>
+  <text x="719" y="275" text-anchor="middle" class="box-sub">hyprctl, qs, synapse-workspaces, foot, synapse-files, wpctl, brightnessctl, playerctl</text>
+  <text x="719" y="290" text-anchor="middle" class="box-sub">Test redirection requires ALLOW_TEST_ACTIONS=1 + bounded absolute TEST_ROOT</text>
+
+  <!-- Right Bottom: Kernel /proc -->
+  <rect x="506" y="340" width="426" height="118" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="522" y="362" class="group-label">KERNEL VIRTUAL FILESYSTEM (/proc)</text>
+  <rect x="524" y="376" width="390" height="66" rx="6" fill="#334155" filter="url(#shadow)"/>
+  <text x="719" y="399" text-anchor="middle" class="box-title">Process Identity Inspection</text>
+  <text x="719" y="415" text-anchor="middle" class="box-sub">Bounded scan (&lt;=32,768 PIDs): stat(/proc/&lt;pid&gt;).st_uid == getuid()</text>
+  <text x="719" y="430" text-anchor="middle" class="box-sub">readlink(/proc/&lt;pid&gt;/exe) allowlist: synapse-quickshell/qs, quickshell/qs, /usr/bin/qs</text>
+
+  <!-- Connecting Arrows -->
+  <line x1="450" y1="188" x2="522" y2="188" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="522" y1="204" x2="450" y2="204" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="450" y1="224" x2="522" y2="262" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <line x1="450" y1="234" x2="522" y2="394" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <text x="28" y="500" class="subtitle">Note: Source candidate 65863aa is not yet a signed public release or ISO admission; packaging and live acceptance remain separate gates.</text>
+</svg>

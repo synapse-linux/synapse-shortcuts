@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MIT
+[[section-concepts]]
+== Crosscutting Concepts
+
+=== Domain Model
+
+Every shortcut record in `data/defaults.tsv` maps a human-readable binding
+presentation to an opaque compiled action identifier without embedding commands:
+
+* **`id`** (`<= 63` bytes, `[a-z0-9-.]`): unique record identifier within the catalogue.
+* **`category`** (closed set of 7): `navigation`, `system`, `applications`, `window`, `workspace`, `style`, `media`.
+* **`chord`** (`<= 63` bytes, ASCII): display chord presented to users (e.g., `Super + K`, `Super + Mouse 1 drag`, `Super`).
+* **`binding`** (`<= 63` bytes, ASCII): compositor binding token normalized into `SUPER+CTRL+SHIFT+ALT+<KEY>` for collision checks (e.g., `Super + SUPER_L`, `Super + code:20`, `XF86AudioMute`).
+* **`label_key`** (`<= 95` bytes, `[a-z0-9-.]`): locale-neutral GUI translation key used to group alternative chords onto one visible guide row (69 records -> 64 visible rows).
+* **`label_en`** (`<= 127` bytes, strict UTF-8, no control chars): deterministic `en_US` console label and GUI `defaultLabel` fallback.
+* **`compatibility`** (closed set of 4): `same`, `alternative`, `synapse-semantic`, `synapse-extension`.
+* **`action_id`** (`<= 63` bytes, `[a-z0-9-.]`): opaque key validated against `src/actions.c`'s 63-entry compile-time table.
+
+=== Security & Trust Boundary
+
+1. **Data-Code Separation:** `data/defaults.tsv` and `synapse.shortcuts/v2` never contain executable paths, arguments, or Hyprland dispatcher strings.
+2. **Double Membership Check:** `invoke ACTION_ID` requires `ACTION_ID` to be syntactically valid, present in the active immutable catalogue, and compiled into `src/actions.c`.
+3. **Direct Fixed `argv` Spawn:** `run_command()` executes absolute paths only via `posix_spawn()` with `stdout` and `stderr` redirected to `/dev/null`, eliminating shell interpolation, `PATH` hijacking, and JSON stream corruption.
+4. **Same-UID `/proc` Isolation:** `resolve_qs_pid()` checks `stat("/proc/<pid>").st_uid == getuid()` and `readlink("/proc/<pid>/exe")` against three fixed paths (`/usr/lib/synapse-quickshell/qs`, `/usr/lib/quickshell/qs`, `/usr/bin/qs`), bounded to `32,768` numeric entries, failing closed unless exactly one process matches.
+5. **Opt-In Test Overrides:** Production runs ignore non-default data/action roots unless `SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1` or `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1` is explicitly set alongside a bounded absolute path (and no `/../` traversal for `SYNAPSE_SHORTCUTS_TEST_ROOT`).
+
+=== Localization & UTF-8 Validation
+
+* At startup, `main()` invokes `setlocale(LC_ALL, "C")` followed by `setlocale(LC_CTYPE, "C.UTF-8")`. Console labels, usage text, and `strerror(errno)` errors remain deterministic `en_US`/`C` across all session `LANG`, `LC_ALL`, `LC_MESSAGES`, and `LANGUAGE` values.
+* `bounded_plain_text()` explicitly validates UTF-8 byte sequences (rejecting C0/DEL controls, overlong 2/3/4-byte encodings, UTF-16 surrogate halves `U+D800`–`U+DFFF`, codepoints above `U+10FFFF`, and truncated sequences). `load_catalog()` additionally rejects embedded NUL bytes (`strlen(content) != size`).
+* Graphical localization across the 64 pinned CachyOS locales is delegated to the presentation host consuming `labelKey` and `defaultLabel`.
+
+=== Error Handling & Exit Codes
+
+All errors fail closed with single-line `en_US` diagnostics on `stderr` and zero
+success JSON on `stdout`:
+
+[cols="1,2,4",options="header"]
+|===
+|Exit Code |Meaning |Trigger Conditions
+
+|`0`
+|Success
+|`--version`/`-V`, `--help`/`-h`, conflict-free `list`, conflict-free `audit`, or successful `invoke`.
+
+|`1`
+|Data / Runtime Failure
+|Missing, unreadable, empty, oversized (`> 128 KiB`), or malformed catalogue; `> 128` rows; embedded NUL or invalid UTF-8; duplicate `id`; unknown `action_id` in catalogue; unauthorized/relative `SYNAPSE_SHORTCUTS_DATA`; conflicting chords during `list`; Quickshell PID discovery failure (`ENOENT`/`EEXIST`/`E2BIG`), `posix_spawn` error, non-zero child exit, or `5 s` child timeout.
+
+|`2`
+|Usage / Input Error
+|Missing/unknown subcommand, invalid option or `--format` value, legacy `--locale` flag, `--query` > 64 bytes or containing control bytes, or unauthorized/invalid `SYNAPSE_SHORTCUTS_TEST_ROOT`.
+
+|`3`
+|Unknown Action ID
+|`invoke ACTION_ID` where `ACTION_ID` fails syntax validation, is absent from the active catalogue, or is absent from the compile-time registry.
+
+|`4`
+|Audit Conflict
+|`audit` detected one or more duplicate normalized chords (reported in `conflicts[]` with `approved=false`).
+|===
+
+=== Testability & Verification Strategy
+
+`make test` runs three automated suites without requiring Wayland or root privileges:
+
+1. **`tests/test_distribution.py`** — validates MIT `LICENSE` text, `SPDX-License-Identifier: MIT` markers across `Makefile`, `src/`, and `tests/`, and `docs/LICENSE-AUTHORITY.md`.
+2. **`tests/run.sh`** — exercises `--version`/`--help`, CLI usage rejection (`exit 2`), `synapse.shortcuts/v2` & `synapse.shortcuts.audit/v2` assertions, fuzzy `--query`, duplicate-chord fixtures (`exit 4` on `audit`, `exit 1` on `list`), hostile inputs (129 rows, 129 KiB, embedded NUL, ANSI escape, invalid/truncated UTF-8, unknown action, relative/unapproved overrides), root-scoped stub `argv` dispatch verification, and static source greps forbidding shell or `PATH` primitives.
+3. **`tests/test_cli_locale.py`** — runs 30 cross-locale comparisons across 6 locales (`en_US.UTF-8`, `it_IT.UTF-8`, `de_DE.UTF-8`, `tr_TR.UTF-8`, `C.UTF-8`, `invalid_LOCALE`) with `LANGUAGE=it`, verifying byte-identical output including missing-catalogue `strerror(errno)` messages.

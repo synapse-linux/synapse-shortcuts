@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+[[section-context-and-scope]]
+== Context and Scope
+
+=== Business Context
+
+`synapse-shortcuts` sits between human operators / the Quickshell presentation
+host on one side and fixed-path desktop providers (Hyprland, Quickshell IPC,
+`synapse-workspaces`, terminal/file launcher, and audio/brightness/media tools)
+on the other. It owns the declarative default keybinding catalogue and enforces
+an opaque `actionId` dispatch boundary so graphical presentation cannot turn
+labels or external data into arbitrary shell execution.
+
+image::../../c4/images/01-system-context.svg[C4 System Context diagram for synapse-shortcuts showing Desktop User, Maintainer, Quickshell Presentation Host, synapse-shortcuts C17 CLI, Compositor and Action Providers, libsynapse-core, and Package FS and Linux procfs,width=760]
+
+=== Technical Context
+
+[cols="2,2,2,2",options="header"]
+|===
+|External Partner |Input to `synapse-shortcuts` |Output from `synapse-shortcuts` |Protocol / Channel
+
+|Desktop User / Operator
+|CLI invocations (`list`, `audit`, `invoke`, `--query`, `--format`, `--version`, `--help`)
+|Deterministic `en_US` text, versioned JSON, stderr diagnostics, exit codes `0`–`4`
+|POSIX CLI (`argv`, `stdout`, `stderr`)
+
+|Quickshell Presentation Host (QML)
+|Fixed `argv`: `list --format json [--query TEXT]` and `invoke ACTION_ID --format json`
+|`synapse.shortcuts/v2` catalogue rows (`actionId`, `labelKey`, `defaultLabel`), `synapse.shortcuts.invoke/v1` result; inbound IPC calls via `/usr/bin/qs ipc --pid PID call synapse METHOD [ARG]`
+|Subprocess JSON `stdout` + `/usr/bin/qs` IPC
+
+|Hyprland Compositor (`/usr/bin/hyprctl`)
+|Child exit status (physical key & release-only `Super_L`/`Super_R` bindings remain compositor-owned)
+|Fixed Lua dispatch expressions (`hl.dsp.window.*`, `hl.dsp.focus`, `hl.dsp.layout`, `hl.dsp.workspace.*`)
+|`posix_spawn` fixed absolute `argv` (`/dev/null` stdio, `<= 5 s` wait)
+
+|`synapse-workspaces` (`/usr/bin/synapse-workspaces`)
+|Child exit status
+|`activate base:1..4 --format json` and `navigate up\|down --format json`
+|`posix_spawn` fixed absolute `argv` (`<= 5 s` wait)
+
+|Desktop Apps & Media Utilities
+|Child exit status (for waited utilities)
+|Detached launch (`/usr/bin/foot`, `/usr/bin/synapse-files tui`); waited control (`/usr/bin/wpctl`, `/usr/bin/brightnessctl`, `/usr/bin/playerctl`)
+|`posix_spawn` fixed absolute `argv`
+
+|`libsynapse-core`
+|C API headers (`<synapse/core.h>`) and shared library symbols
+|Calls to `synapse_read_file`, `synapse_trim`, `synapse_fuzzy_score`, `synapse_json_string`
+|Dynamic ELF linkage (`-lsynapse-core`)
+
+|Package Filesystem & Linux `/proc`
+|Immutable `/usr/share/synapse-shortcuts/defaults.tsv`; `/proc/<pid>` `stat` UID and `readlink` `exe`
+|Read-only bounded file reads and `<= 32,768`-entry procfs scan
+|POSIX filesystem / procfs syscalls
+|===
+
+Full JSON payload schemas and field invariants live in
+link:../../json-contracts.md[docs/json-contracts.md] (indexed in
+<<section-appendices,Appendices>>).

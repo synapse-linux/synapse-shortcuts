@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+= ADR-0002: Deterministic en_US CLI Presentation and Locale-Neutral JSON
+:toc: macro
+
+* **Status:** Accepted
+* **Date:** 2026-09-26 (baseline `0.2.0-alpha.4` / `65863aa`)
+* **Deciders:** Synapse Linux core maintainers
+
+== Context
+
+Early `0.1.0-alpha.1` builds localized CLI text output (`--locale it-IT` / session `LANG`). Under the Synapse workspace localization policy (`synapse.i18n.policy/v1`), first-party CLI tools must emit deterministic `en_US` prose and diagnostics independently of session locale, while machine formats remain locale-neutral and graphical presentation hosts supply 64-locale translations using typed translation IDs.
+
+== Decision
+
+1. Pin the C runtime locale at startup in `src/synapse_shortcuts.c` with `setlocale(LC_ALL, "C")` followed by `setlocale(LC_CTYPE, "C.UTF-8")`.
+2. Reject legacy CLI locale flags (such as `--locale it-IT`) with exit code `2`.
+3. Emit deterministic `en_US` console headings, labels (`defaultLabel` / `label_en`), usage help, and `strerror(errno)` missing-input diagnostics regardless of `LANG`, `LC_ALL`, `LC_MESSAGES`, or `LANGUAGE`.
+4. Emit stable, locale-neutral `labelKey` identifiers alongside `en_US` `defaultLabel` fallback strings in `synapse.shortcuts/v2` so presentation hosts (Quickshell/QML) can localize UI labels independently without mutating `actionId` or CLI contracts.
+5. Enforce this invariant via automated regression testing (`tests/test_cli_locale.py`, 30 comparisons across 6 locales and 5 commands).
+
+== Consequences
+
+* **Positive:** Scripts, audits, diagnostics, and JSON outputs are byte-identical across all user locales, while UTF-8 catalogue labels remain strictly validated.
+* **Negative:** Console users do not receive translated terminal strings; localized user-facing descriptions depend on the graphical presentation host consuming `labelKey` (and, after CLI stabilization, translated man pages).
+* **Migration note:** `main` and `develop` remain on commit `38383cf` until the `65863aa` candidate branch is merged.

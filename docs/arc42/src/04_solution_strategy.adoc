@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+[[section-solution-strategy]]
+== Solution Strategy
+
+The architecture of `synapse-shortcuts` directly realizes the four quality goals
+from <<section-introduction-and-goals,Section 1>> through minimal, auditable
+C17 mechanisms with no background daemon and no dynamic scripting runtime.
+
+[cols="2,3,2",options="header"]
+|===
+|Quality Goal |Architectural Approach |Decision Reference
+
+|Security (Zero Command Injection)
+|Split non-executable declarative catalogue (`data/defaults.tsv`) from a 63-entry compile-time C registry (`src/actions.c`). Validate `actionId` against both active catalogue and compiled registry before spawning fixed absolute `argv` via `posix_spawn` with `stdout`/`stderr` redirected to `/dev/null`. Gate test overrides behind explicit opt-in environment flags.
+|<<section-design-decisions,ADR-0001>>
+
+|Determinism & Locale Integrity
+|Pin `setlocale(LC_ALL, "C")` and `setlocale(LC_CTYPE, "C.UTF-8")` at `main()` entry so console prose and `strerror(errno)` never follow session `LANG`/`LANGUAGE`. Reject legacy `--locale` flags. Emit locale-neutral `labelKey` plus `en_US` `defaultLabel` for GUI translation hosts.
+|<<section-design-decisions,ADR-0002>>
+
+|Bounded Reliability & Fail-Closed Auditing
+|Enforce static memory/loop limits (`128 KiB`, `128` entries, `64`-byte query, `32,768` `/proc` entries, `5 s` child wait + `SIGTERM`). Normalize modifier order (`SUPER+CTRL+SHIFT+ALT+<KEY>`) and case before pairwise collision checks; fail `list` (`exit 1`) and emit structured conflicts with `exit 4` on `audit`.
+|<<section-design-decisions,ADR-0003>>
+
+|Safe Desktop Integration & Headless Autonomy
+|Keep `list` and `audit` completely Wayland-independent. For Quickshell IPC actions, resolve exactly one same-UID `qs` process via bounded `/proc` `stat`+`readlink` checks. Delegate bare-`Super` (`Super_L`/`Super_R`) release-only detection to Hyprland while keeping `Alt+Space`, `Shift+F10`, and Menu free for applications.
+|<<section-design-decisions,ADR-0004>>
+|===

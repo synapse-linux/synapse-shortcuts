@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+[[section-runtime-view]]
+== Runtime View
+
+`synapse-shortcuts` is a short-lived, single-process CLI with no persistent
+state or network listeners. The diagram below shows the two architecturally
+significant execution paths: catalogue listing/conflict auditing and opaque
+trusted-action invocation.
+
+image::../../c4/images/03-runtime-dispatch.svg[C4 Runtime View sequence diagram showing Scenario A catalogue listing and conflict audit and Scenario B opaque action invocation with same-UID procfs Quickshell PID resolution and posix_spawn dispatch,width=760]
+
+=== Scenario 1 — Catalogue Query & Listing (`list`)
+
+1. Caller (operator or Quickshell) executes `synapse-shortcuts list [--format text|json] [--query TEXT]`.
+2. `main()` pins `LC_ALL=C` and `LC_CTYPE=C.UTF-8`, then parses options. Invalid flags, unknown formats, or queries exceeding 64 bytes / containing control bytes exit immediately with code `2`.
+3. `load_catalog()` reads the immutable catalogue (`<= 128 KiB`, `<= 128` rows), validates UTF-8, field bounds, categories, compatibility values, uniqueness of `id`, and presence of each `action_id` in `src/actions.c`. Any violation fails closed with exit `1`.
+4. `find_conflicts()` checks all normalized bindings. If any collision exists, `list` refuses to emit output and fails closed with exit `1`.
+5. `selected_indices()` filters and ranks rows using `synapse_fuzzy_score()` when `--query` is non-empty, then emits deterministic `en_US` text (no ANSI escapes) or `synapse.shortcuts/v2` JSON and exits `0`.
+
+=== Scenario 2 — Normalized Conflict Audit (`audit`)
+
+1. Caller executes `synapse-shortcuts audit [--format text|json]`.
+2. Catalogue loading applies the same strict structural validation as `list` (malformed/missing data exits `1`).
+3. `find_conflicts()` collects every normalized chord collision pair (`firstId`, `secondId`, display `chord`).
+4. `render_audit_text()` or `render_audit_json()` emits `itemCount`, `conflictCount`, `declaredDifferenceCount`, `trustedActionCount`, `conflicts[]`, and `approved` (`synapse.shortcuts.audit/v2`).
+5. Process exits `0` when `conflictCount == 0` (`audit=PASS`, `approved=true`), or **`4`** when one or more conflicts exist (`audit=CONFLICT`, `approved=false`).
+
+=== Scenario 3 — Opaque Action Dispatch (`invoke`) & Failure Recovery
+
+1. Caller (typically Quickshell guide or context menu) executes `synapse-shortcuts invoke ACTION_ID [--format text|json]`.
+2. `load_catalog()` loads the immutable catalogue; `invoke_action()` verifies `shortcut_action_id_valid(ACTION_ID)` and `catalog_has_action(&catalog, ACTION_ID)`. Unknown or uncatalogued IDs fail closed with exit `3` and emit no success JSON.
+3. `shortcut_action_invoke()` looks up the compiled `shortcut_action` entry (`1` or `2` sequential commands, e.g., `window.cycle-next` runs `cycle_next()` then `bring_to_top()`). Unauthorized or malformed `SYNAPSE_SHORTCUTS_TEST_ROOT` fails closed with exit `2`.
+4. For `/usr/bin/qs` actions containing `@synapse-qs-pid@`, `resolve_qs_pid()` scans `<= 32,768` numeric `/proc` entries and requires **exactly one** same-UID process matching `/usr/lib/synapse-quickshell/qs`, `/usr/lib/quickshell/qs`, or `/usr/bin/qs` (`0` matches -> `ENOENT`, `>= 2` matches -> `EEXIST`, cap exceeded -> `E2BIG`, all returning exit `1`).
+5. `run_command()` redirects child `stdout` and `stderr` to `/dev/null` via `posix_spawn_file_actions_t` and spawns the fixed absolute executable directly with `posix_spawn`.
+6. Synchronous commands wait up to `5 s` (`500 × 10 ms` `WNOHANG` polling); on timeout, the child receives `SIGTERM`, is reaped via `waitpid`, and `invoke` exits `1`. Detached application launches (`app.terminal`, `app.files`) return immediately after successful spawn.
+7. On success (`exit 0`), `invoke` emits `{"schema":"synapse.shortcuts.invoke/v1","actionId":"...","dispatched":true}` (JSON) or `Dispatched: <id>` (text).

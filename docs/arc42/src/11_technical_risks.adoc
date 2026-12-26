@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: MIT
+[[section-risks-and-technical-debt]]
+== Risks and Technical Debt
+
+[cols="1,2,1,1,1,3,2",options="header"]
+|===
+|# |Item |Type |Impact |Likelihood / Priority |Mitigation / Next Step |Reference
+
+|1
+|Unmerged feature branch divergence (`main`/`develop` at `38383cf`)
+|Debt
+|High
+|High
+|`main` and `develop` still sit at the earlier `0.1.0-alpha.1` commit (`38383cf`), while `0.2.0-alpha.4` + MIT migration sits on `feature/iso-package-mit-20260926` (`65863aa`), alongside separate unmerged feature branches (`feature/super-context-menu`, `feature/omarchy-guide-parity`, `feature/classic-window-context-menu`). Reconcile and merge via authorized Git Flow transitions without losing historical evidence.
+|`git branch -a`, `CHANGELOG.md`
+
+|2
+|Localization boundary & residual gap on `main`/`develop`
+|Debt
+|Medium
+|High
+|Commit `65863aa` already resolves legacy CLI console localization (`setlocale(LC_ALL, "C")` + `C.UTF-8`, verified by `tests/test_cli_locale.py`), so merging `65863aa` closes the CLI gap recorded in workspace `LOCALIZATION-POLICY.md` §6. However, GUI translation catalogs across all 64 pinned CachyOS locales for `labelKey` remain owned by the separate Quickshell presentation host and must be tracked and verified there.
+|link:../../adr/0002-deterministic-en-us-cli-and-locale-neutral-json.adoc[ADR-0002]
+
+|3
+|Static package catalogue vs live compositor override drift
+|Risk
+|Medium
+|Medium
+|`defaults.tsv` represents package-owned defaults (`liveOverridesIncluded=false`). User overrides in Hyprland config are neither listed nor conflict-audited by `synapse-shortcuts`. Keep `liveOverridesIncluded=false` explicit; any future live introspection must remain non-executable observation or use a reviewed mapping to compiled registry IDs.
+|link:../../architecture.md[architecture.md], link:../../json-contracts.md[json-contracts.md]
+
+|4
+|Pre-definitive CLI without translated man pages
+|Debt
+|Low
+|Medium
+|At `0.2.0-alpha.4`, the CLI surface is not yet declared definitive, so authoritative `en_US` and 64-locale translated man pages (preserving protected CLI literals per `LOCALIZATION-POLICY.md`) are not yet authored or packaged. Schedule man-page authoring and protected-literal linting at CLI stabilization.
+|`Makefile`, `README.md`
+
+|5
+|Multi-instance same-UID Quickshell fail-closed behavior
+|Risk
+|Medium
+|Low
+|If a user runs two same-UID Quickshell processes simultaneously (e.g., nested session or restart overlap), `resolve_qs_pid()` intentionally fails closed (`EEXIST`, exit `1`) for all 10 `qs`-backed actions. Document the constraint for operators and ensure session supervision prevents duplicate `qs` instances.
+|link:../../adr/0004-same-uid-quickshell-pid-discovery-and-release-super-context-menu.adoc[ADR-0004]
+
+|6
+|New arc42 / ADR / User Manual docs not yet in `Makefile` `install`
+|Debt
+|Low
+|Medium
+|`Makefile` currently installs only `README.md`, `CHANGELOG.md`, `docs/architecture.md`, and `docs/json-contracts.md` under `/usr/share/doc/synapse-shortcuts/`. Extend packaging recipes cleanly once arc42/User Manual documentation is accepted on `develop`.
+|`Makefile`
+
+|7
+|Source test suite does not establish native Wayland acceptance
+|Risk
+|High
+|Medium
+|`make test` validates C core, hostile fixtures, locale determinism, and stubbed `argv` dispatch, but does not verify live Hyprland release-only `Super_L`/`Super_R` handling, Quickshell UI rendering, or signed package/ISO admission. Gate live deployment on separate native acceptance and signing transitions.
+|link:../../LICENSE-AUTHORITY.md[LICENSE-AUTHORITY.md]
+|===

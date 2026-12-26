@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+[[section-glossary]]
+== Glossary
+
+[cols="2,5",options="header"]
+|===
+|Term |Definition
+
+|`actionId` (`action_id`)
+|Bounded opaque ASCII identifier (`<= 63` chars in `[a-z0-9-.]`) referencing an entry in `src/actions.c`'s compile-time trusted action registry (63 entries in `0.2.0-alpha.4`). Never a shell command or executable path.
+
+|`binding`
+|Column 4 of `data/defaults.tsv`: compositor-oriented binding token (such as `Super + SUPER_L`, `Super + code:20`, `Super + mouse:272`, or `XF86AudioMute`) normalized by `normalize_chord()` for conflict auditing.
+
+|`chord`
+|Column 3 of `data/defaults.tsv`: human-facing keybinding display string (such as `Super + K`, `Super`, or `Super + Mouse 1 drag`) shown in CLI output and the graphical guide.
+
+|`compatibility`
+|Closed-set classification describing how a Synapse default binding relates to pinned Omarchy vocabulary: `same`, `alternative`, `synapse-semantic`, or `synapse-extension`.
+
+|`declaredDifferenceCount`
+|Audit counter in `synapse.shortcuts.audit/v2` summing records tagged `synapse-semantic` or `synapse-extension` (`4` in `0.2.0-alpha.4`).
+
+|`defaults.tsv`
+|Package-owned, non-executable 8-column tab-separated shortcut catalogue installed at `/usr/share/synapse-shortcuts/defaults.tsv` (69 records in `0.2.0-alpha.4`).
+
+|`labelKey` (`label_key`)
+|Locale-neutral translation identifier (`<= 95` chars) emitted in `synapse.shortcuts/v2` so presentation hosts can translate labels across the 64 pinned GUI locales and group alternative bindings onto one visible guide row (64 rows).
+
+|`libsynapse-core`
+|Released first-party shared C17 library (`<synapse/core.h>`) providing `synapse_read_file`, `synapse_trim`, `synapse_fuzzy_score`, `synapse_json_string`, and `SYNAPSE_PATH_MAX`.
+
+|Normalized chord
+|Canonical uppercase representation `SUPER+CTRL+SHIFT+ALT+<KEY>` computed from `binding` so modifier order and letter case cannot hide duplicate chord collisions.
+
+|Opaque action boundary
+|Security architecture declared by `dispatchBoundary: "opaque-action-id"` where QML and catalogue data pass only an opaque `actionId` and the C17 core owns all executable paths and fixed `argv`.
+
+|Quickshell IPC (`qs ipc --pid`)
+|Inter-process invocation mechanism `/usr/bin/qs ipc --pid <PID> call synapse <METHOD> [ARG]` where `<PID>` is resolved from `/proc` only when exactly one same-UID allowlisted `qs` process is running.
+
+|Release-only `Super`
+|Compositor-owned Hyprland binding on bare `Super_L` / `Super_R` key release (`window.context-menu`) that opens the active-window context menu without interfering with `Super+<key>` combinations.
+|===

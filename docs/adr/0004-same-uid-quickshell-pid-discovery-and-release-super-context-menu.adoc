@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+= ADR-0004: Exact Same-UID Quickshell PID Discovery and Bare-Super Context Menu
+:toc: macro
+
+* **Status:** Accepted
+* **Date:** 2026-09-26 (baseline `0.2.0-alpha.3`–`0.2.0-alpha.4` / `65863aa`)
+* **Deciders:** Synapse Linux core maintainers
+
+== Context
+
+Ten trusted actions (`guide.open`, `menu.open`, `panel.session`, `window.context-menu`, `window.dedicated-fullscreen`, `theme.choose`, `background.choose`, `panel.audio`, `panel.bluetooth`, `panel.network`) invoke Quickshell IPC via `/usr/bin/qs`. Relying on an implicit default socket or unverified PID selection can miss accepted packaged Quickshell instances or target another user's process. Separately, early `0.1.0-alpha.2` bound `Alt+Space` for the active-window context menu, conflicting with application-owned shortcuts.
+
+== Decision
+
+1. Resolve the target Quickshell PID at runtime in `resolve_qs_pid()` (`src/actions.c`) by scanning at most `32,768` numeric entries under `/proc`:
+   * Verify `stat("/proc/<pid>").st_uid == getuid()`.
+   * Verify `readlink("/proc/<pid>/exe")` equals one of `/usr/lib/synapse-quickshell/qs`, `/usr/lib/quickshell/qs`, or `/usr/bin/qs`.
+   * Fail closed (`ENOENT` if zero matches, `EEXIST` if more than one match, `E2BIG` if the scan cap is exceeded) unless **exactly one** process matches.
+   * Substitute only the validated decimal PID into the compile-time placeholder token `@synapse-qs-pid@` in `/usr/bin/qs ipc --pid <PID> call synapse <METHOD> [ARG]`.
+2. In test mode (when `SYNAPSE_SHORTCUTS_TEST_ROOT` is enabled via `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1`), read a validated positive decimal PID from `SYNAPSE_SHORTCUTS_TEST_QS_PID` instead of scanning `/proc`.
+3. Retire `Alt+Space` and represent the independent active-window context menu with two physical release-only chords (`Super + SUPER_L` as `synapse-extension`, `Super + SUPER_R` as `alternative`), both displaying `Super` and sharing `label_key = shortcut.window-context-menu` and `action_id = window.context-menu`. The release-only trigger semantics remain compositor-owned in Hyprland; `Alt+Space`, `Shift+F10`, and Menu stay application-owned or unassigned.
+
+== Consequences
+
+* **Positive:** Quickshell IPC dispatch works reliably with packaged Quickshell instances without trusting environment-supplied sockets, cross-UID processes, or dynamic method names. Application-owned `Alt+Space` / `Shift+F10` / Menu bindings remain intact.
+* **Negative:** Multi-instance same-UID Quickshell sessions cause `qs`-backed actions to fail closed (`EEXIST`, exit `1`) by design until a single instance owns the session.
