@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+[[section-building-block-view]]
+== Building Block View
+
+=== Level 1 — System Decomposition
+
+`synapse-shortcuts` is packaged as a single C17 executable compiled from two
+translation units (`src/synapse_shortcuts.c` and `src/actions.c`) plus one
+immutable declarative catalogue (`data/defaults.tsv`), dynamically linked
+against released `libsynapse-core`.
+
+image::../../c4/images/02-containers-components.svg[C4 Containers and Components diagram showing CLI and Catalogue Core, Compile-Time Trusted Action Registry, Immutable Catalogue defaults.tsv, libsynapse-core, Linux procfs, Target Action Binaries, and Quickshell or CLI Caller,width=760]
+
+[cols="2,4,2",options="header"]
+|===
+|Building Block |Responsibility |Interfaces / Artifacts
+
+|CLI & Catalogue Core (`src/synapse_shortcuts.c`)
+|Pins `C`/`C.UTF-8` locale; parses CLI subcommands (`list`, `audit`, `invoke`, `--version`, `--help`); loads and validates bounded TSV rows; normalizes chords and runs pairwise conflict detection; ranks fuzzy search queries; renders deterministic `en_US` text and versioned JSON.
+|CLI `argv`/`stdout`/`stderr`; consumes `src/actions.h` and `<synapse/core.h>`
+
+|Compile-Time Trusted Action Registry (`src/actions.c`, `src/actions.h`)
+|Validates `actionId` syntax (`<= 63` chars in `[a-z0-9-.]`); holds the 63-entry static `actions[]` table of 1–2 fixed absolute `argv` commands; resolves exactly one same-UID Quickshell PID from `/proc`; spawns children via `posix_spawn` with `/dev/null` stdio and bounded 5 s wait or detached execution.
+|`shortcut_action_id_valid`, `shortcut_action_exists`, `shortcut_action_count`, `shortcut_action_invoke`
+
+|Immutable Shortcut Catalogue (`data/defaults.tsv`)
+|Declares 69 package-owned shortcut records (64 grouped visible guide rows, 7 categories, 4 declared Synapse differences) linking display chords, bindings, `label_key`, `label_en`, Omarchy compatibility tags, and opaque `action_id`.
+|Installed at `/usr/share/synapse-shortcuts/defaults.tsv` (`0644`); read-only input
+|===
+
+=== Level 2 — Internal Components of the C17 Core
+
+[cols="2,4,2",options="header"]
+|===
+|Component |Responsibility |Key Functions / Data
+
+|CLI Router & Locale Guard
+|Sets `LC_ALL=C` / `LC_CTYPE=C.UTF-8`, dispatches `list`, `audit`, `invoke`, `--version`/`-V`, `--help`/`-h`, validates `--format` (`text`\|`json`) and `--query` (`<= 64` bytes, no control bytes), maps outcomes to exit codes `0`–`4`.
+|`main()`, `parse_options()`, `valid_query()`
+
+|Bounded Catalogue Loader
+|Resolves production path or opt-in `SYNAPSE_SHORTCUTS_DATA`; reads `<= 128 KiB` via `synapse_read_file()`; rejects embedded NULs, invalid/overlong/truncated UTF-8, control characters, unknown categories/compatibility tags, duplicate IDs, unknown `action_id`, empty catalogues, and `> 128` entries.
+|`catalog_path()`, `load_catalog()`, `parse_record()`, `bounded_plain_text()`
+
+|Chord Normalizer & Conflict Auditor
+|Canonicalizes `binding` strings to `SUPER+CTRL+SHIFT+ALT+<KEY>` (rejecting duplicate modifiers or empty keys); runs O(n²) pairwise collision detection (`n <= 128`); counts `synapse-semantic` and `synapse-extension` differences.
+|`normalize_chord()`, `find_conflicts()`, `render_audit_*()`
+
+|Query Ranker & Contract Renderer
+|Scores `chord + label_en + category_label` via `synapse_fuzzy_score()` with stable insertion ordering; emits plain text without ANSI escapes or escaped JSON (`synapse.shortcuts/v2`, `synapse.shortcuts.audit/v2`, `synapse.shortcuts.invoke/v1`).
+|`selected_indices()`, `render_list_*()`, `invoke_action()`
+
+|Same-UID Quickshell PID Resolver & Dispatcher
+|Replaces `@synapse-qs-pid@` placeholder by scanning `<= 32,768` numeric `/proc` entries for `st_uid == getuid()` and allowlisted `qs` executable symlink (or validated `SYNAPSE_SHORTCUTS_TEST_QS_PID` in test-root mode); spawns via `posix_spawn` with `/dev/null` stdio and 500 × 10 ms wait loop (`SIGTERM` on timeout).
+|`resolve_qs_pid()`, `test_root()`, `run_command()`, `wait_for_child()`
+|===

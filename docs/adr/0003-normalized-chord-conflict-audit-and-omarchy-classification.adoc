@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+= ADR-0003: Normalized Chord Conflict Auditing and Explicit Omarchy Classification
+:toc: macro
+
+* **Status:** Accepted
+* **Date:** 2026-09-26 (baseline `0.2.0-alpha.1` / `65863aa`)
+* **Deciders:** Synapse Linux core maintainers
+
+== Context
+
+Shortcut catalogues can silently accumulate duplicate chords written with differing modifier order or letter case (for example `Super + Ctrl + K` vs `ctrl + super + k`). Furthermore, Synapse adopts familiar Omarchy keybinding muscle memory where equivalent bounded capabilities exist, but deliberately diverges where Synapse introduces dedicated-workspace fullscreen, parent/child desktop topology, or an independent window context menu.
+
+== Decision
+
+1. Parse every catalogue record's `binding` column through `normalize_chord()`, which strips whitespace, uppercases ASCII tokens, rejects duplicate modifiers or missing keys, and emits canonical modifier order `SUPER+CTRL+SHIFT+ALT+<KEY>`.
+2. Run pairwise conflict detection (`find_conflicts()`) on normalized chords:
+   * `synapse-shortcuts list` fails closed with exit code `1` if any conflict exists.
+   * `synapse-shortcuts audit` reports every colliding pair (`chord`, `firstId`, `secondId`) and exits with code `4` when conflicts are present (`0` when clean).
+3. Allow multiple non-colliding bindings to share one `actionId` (for example `Super + W` and `Super + Q` -> `window.close`), grouped in the guide by `labelKey`.
+4. Require every catalogue row to declare an explicit compatibility tag from `{same, alternative, synapse-semantic, synapse-extension}` and count `synapse-semantic` + `synapse-extension` as `declaredDifferenceCount` in `synapse.shortcuts.audit/v2`.
+5. Keep classic Omarchy chords unbound when no compatible Synapse provider exists, rather than repurposing them for unrelated actions.
+
+== Consequences
+
+* **Positive:** Packaging and CI pipelines obtain a deterministic machine gate (`audit --format json`, exit `4` on collision) and transparent tracking of Synapse-specific semantic divergences (currently 4 declared differences across 69 records).
+* **Negative:** Static normalization checks only the package catalogue; live user overrides in Hyprland config are outside this package's conflict audit.

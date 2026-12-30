@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" role="img" aria-label="C4 Containers and Components — synapse-shortcuts">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .subtitle { font-size: 12px; fill: #475569; }
+    .box-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+    .box-sub { font-size: 10px; fill: #e2e8f0; }
+    .group-label { font-size: 11px; font-weight: 700; fill: #334155; letter-spacing: 0.4px; }
+    .edge-label { font-size: 9.8px; fill: #334155; }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="980" height="560" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Containers &amp; Components — synapse-shortcuts</text>
+  <text x="28" y="54" class="subtitle">Static decomposition of the C17 binary, compile-time registry, and immutable catalogue (arc42 §5).</text>
+
+  <!-- System Boundary -->
+  <rect x="28" y="74" width="670" height="442" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="44" y="96" class="group-label">SYNAPSE-SHORTCUTS PACKAGE BOUNDARY (/usr/bin/synapse-shortcuts + /usr/share/synapse-shortcuts)</text>
+
+  <!-- Container 1: CLI & Catalogue Core -->
+  <rect x="46" y="112" width="380" height="270" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+  <text x="60" y="132" class="group-label">CLI &amp; CATALOGUE CORE (src/synapse_shortcuts.c)</text>
+
+  <rect x="62" y="146" width="166" height="82" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="145" y="168" text-anchor="middle" class="box-title">CLI Router &amp; Locale Guard</text>
+  <text x="145" y="184" text-anchor="middle" class="box-sub">LC_ALL=C / LC_CTYPE=C.UTF-8</text>
+  <text x="145" y="198" text-anchor="middle" class="box-sub">list, audit, invoke, --version</text>
+  <text x="145" y="212" text-anchor="middle" class="box-sub">Exit codes 0 / 1 / 2 / 3 / 4</text>
+
+  <rect x="246" y="146" width="166" height="82" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="329" y="168" text-anchor="middle" class="box-title">Bounded Loader</text>
+  <text x="329" y="184" text-anchor="middle" class="box-sub">&lt;=128 KiB, &lt;=128 records</text>
+  <text x="329" y="198" text-anchor="middle" class="box-sub">Strict UTF-8, NUL &amp; control check</text>
+  <text x="329" y="212" text-anchor="middle" class="box-sub">Opt-in test-data path guard</text>
+
+  <rect x="62" y="274" width="166" height="88" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="145" y="296" text-anchor="middle" class="box-title">Query &amp; JSON Renderer</text>
+  <text x="145" y="312" text-anchor="middle" class="box-sub">synapse_fuzzy_score ranking</text>
+  <text x="145" y="326" text-anchor="middle" class="box-sub">synapse.shortcuts/v2</text>
+  <text x="145" y="340" text-anchor="middle" class="box-sub">audit/v2 &amp; invoke/v1 JSON</text>
+
+  <rect x="246" y="274" width="166" height="88" rx="6" fill="#1f6fb2" filter="url(#shadow)"/>
+  <text x="329" y="296" text-anchor="middle" class="box-title">Chord Conflict Auditor</text>
+  <text x="329" y="312" text-anchor="middle" class="box-sub">Normalizes modifier order/case</text>
+  <text x="329" y="326" text-anchor="middle" class="box-sub">Detects pairwise collisions</text>
+  <text x="329" y="340" text-anchor="middle" class="box-sub">Counts declared differences</text>
+
+  <!-- Container 2: Trusted Action Registry -->
+  <rect x="446" y="112" width="234" height="270" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="460" y="132" class="group-label">ACTION REGISTRY (src/actions.c)</text>
+
+  <rect x="462" y="146" width="202" height="64" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="563" y="168" text-anchor="middle" class="box-title">Compile-Time Action Table</text>
+  <text x="563" y="184" text-anchor="middle" class="box-sub">63 opaque actionIds (&lt;=63 chars)</text>
+  <text x="563" y="198" text-anchor="middle" class="box-sub">1–2 fixed absolute argv commands</text>
+
+  <rect x="462" y="226" width="202" height="64" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="563" y="248" text-anchor="middle" class="box-title">Same-UID qs PID Resolver</text>
+  <text x="563" y="264" text-anchor="middle" class="box-sub">Scans &lt;=32,768 /proc entries</text>
+  <text x="563" y="278" text-anchor="middle" class="box-sub">Exact 1 match on allowlisted exe</text>
+
+  <rect x="462" y="306" width="202" height="62" rx="6" fill="#0f4c81" filter="url(#shadow)"/>
+  <text x="563" y="328" text-anchor="middle" class="box-title">posix_spawn Dispatcher</text>
+  <text x="563" y="344" text-anchor="middle" class="box-sub">stdout/stderr -&gt; /dev/null</text>
+  <text x="563" y="358" text-anchor="middle" class="box-sub">5 s wait + SIGTERM or detached</text>
+
+  <!-- Container 3: Immutable Data -->
+  <rect x="46" y="408" width="380" height="88" rx="8" fill="#475569" filter="url(#shadow)"/>
+  <text x="236" y="434" text-anchor="middle" class="box-title">Immutable Catalogue (data/defaults.tsv)</text>
+  <text x="236" y="451" text-anchor="middle" class="box-sub">8-column TSV: id, category, chord, binding, label_key, label_en, compatibility, action_id</text>
+  <text x="236" y="467" text-anchor="middle" class="box-sub">69 records (64 grouped guide rows, 4 declared Synapse differences)</text>
+  <text x="236" y="483" text-anchor="middle" class="box-sub">Zero executable paths, shell fragments, or dispatcher strings</text>
+
+  <!-- External Systems on Right -->
+  <rect x="728" y="112" width="224" height="82" rx="8" fill="#64748b" filter="url(#shadow)"/>
+  <text x="840" y="138" text-anchor="middle" class="box-title">libsynapse-core</text>
+  <text x="840" y="154" text-anchor="middle" class="box-sub">[Shared C17 Library]</text>
+  <text x="840" y="170" text-anchor="middle" class="box-sub">Bounded I/O, trim, fuzzy score,</text>
+  <text x="840" y="184" text-anchor="middle" class="box-sub">JSON escaping</text>
+
+  <rect x="728" y="218" width="224" height="80" rx="8" fill="#64748b" filter="url(#shadow)"/>
+  <text x="840" y="244" text-anchor="middle" class="box-title">Linux /proc</text>
+  <text x="840" y="260" text-anchor="middle" class="box-sub">[Kernel Virtual FS]</text>
+  <text x="840" y="276" text-anchor="middle" class="box-sub">stat() UID check &amp; readlink()</text>
+  <text x="840" y="290" text-anchor="middle" class="box-sub">on /proc/&lt;pid&gt;/exe</text>
+
+  <rect x="728" y="322" width="224" height="104" rx="8" fill="#64748b" filter="url(#shadow)"/>
+  <text x="840" y="346" text-anchor="middle" class="box-title">Target Action Binaries</text>
+  <text x="840" y="362" text-anchor="middle" class="box-sub">/usr/bin/hyprctl, /usr/bin/qs</text>
+  <text x="840" y="376" text-anchor="middle" class="box-sub">/usr/bin/synapse-workspaces</text>
+  <text x="840" y="390" text-anchor="middle" class="box-sub">/usr/bin/foot, synapse-files</text>
+  <text x="840" y="404" text-anchor="middle" class="box-sub">wpctl, brightnessctl, playerctl</text>
+
+  <rect x="728" y="446" width="224" height="68" rx="8" fill="#64748b" filter="url(#shadow)"/>
+  <text x="840" y="472" text-anchor="middle" class="box-title">Quickshell / CLI Caller</text>
+  <text x="840" y="488" text-anchor="middle" class="box-sub">Consumes JSON v2/v1 or en_US text</text>
+  <text x="840" y="502" text-anchor="middle" class="box-sub">Sends opaque actionId only</text>
+
+  <!-- Internal Arrows -->
+  <line x1="228" y1="187" x2="244" y2="187" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="145" y1="228" x2="145" y2="272" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="329" y1="228" x2="329" y2="272" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="412" y1="178" x2="460" y2="178" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="563" y1="210" x2="563" y2="224" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="563" y1="290" x2="563" y2="304" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="274" y1="382" x2="274" y2="406" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- External Arrows -->
+  <line x1="664" y1="258" x2="726" y2="258" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="664" y1="340" x2="726" y2="364" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <line x1="426" y1="152" x2="726" y2="152" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <line x1="426" y1="454" x2="726" y2="478" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <text x="28" y="542" class="subtitle">Trust boundary: data/defaults.tsv supplies metadata and opaque actionId only; src/actions.c owns all executable paths and argv.</text>
+</svg>

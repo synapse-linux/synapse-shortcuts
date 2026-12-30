@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" role="img" aria-label="C4 Runtime View — Opaque Action Dispatch and Conflict Audit">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .subtitle { font-size: 12px; fill: #475569; }
+    .lane { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .lane-sub { font-size: 9.5px; fill: #e2e8f0; }
+    .step-label { font-size: 10.5px; fill: #0f172a; font-weight: 600; }
+    .step-note { font-size: 9.5px; fill: #475569; }
+    .band-label { font-size: 10.5px; font-weight: 700; fill: #1e3a8a; }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="540" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="34" class="title">C4 Runtime View — Trusted Action Dispatch &amp; Conflict Audit</text>
+  <text x="28" y="54" class="subtitle">Sequence of bounded validation, same-UID /proc discovery, fixed posix_spawn, and fail-closed exits (arc42 §6).</text>
+
+  <!-- Lifeline Headers -->
+  <rect x="30" y="76" width="156" height="44" rx="6" fill="#64748b"/>
+  <text x="108" y="96" text-anchor="middle" class="lane">Quickshell / CLI</text>
+  <text x="108" y="110" text-anchor="middle" class="lane-sub">Caller Process</text>
+
+  <rect x="220" y="76" width="166" height="44" rx="6" fill="#1f6fb2"/>
+  <text x="303" y="96" text-anchor="middle" class="lane">CLI &amp; Loader Core</text>
+  <text x="303" y="110" text-anchor="middle" class="lane-sub">synapse_shortcuts.c</text>
+
+  <rect x="418" y="76" width="166" height="44" rx="6" fill="#0f4c81"/>
+  <text x="501" y="96" text-anchor="middle" class="lane">Action Registry</text>
+  <text x="501" y="110" text-anchor="middle" class="lane-sub">actions.c</text>
+
+  <rect x="614" y="76" width="152" height="44" rx="6" fill="#475569"/>
+  <text x="690" y="96" text-anchor="middle" class="lane">FS &amp; /proc</text>
+  <text x="690" y="110" text-anchor="middle" class="lane-sub">defaults.tsv / procfs</text>
+
+  <rect x="796" y="76" width="156" height="44" rx="6" fill="#64748b"/>
+  <text x="874" y="96" text-anchor="middle" class="lane">Target Binary</text>
+  <text x="874" y="110" text-anchor="middle" class="lane-sub">hyprctl / qs / tools</text>
+
+  <!-- Lifelines -->
+  <line x1="108" y1="120" x2="108" y2="500" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="303" y1="120" x2="303" y2="500" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="501" y1="120" x2="501" y2="500" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="690" y1="120" x2="690" y2="500" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="874" y1="120" x2="874" y2="500" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Scenario A Band -->
+  <rect x="24" y="132" width="932" height="100" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="36" y="149" class="band-label">Scenario A: Catalogue Listing &amp; Conflict Audit (list / audit --format json)</text>
+
+  <line x1="108" y1="168" x2="301" y2="168" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="205" y="163" text-anchor="middle" class="step-label">1. list / audit --format json</text>
+
+  <line x1="303" y1="186" x2="688" y2="186" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+  <text x="495" y="181" text-anchor="middle" class="step-note">2. Read &lt;=128 KiB defaults.tsv; validate UTF-8, fields, and actionId membership in registry</text>
+
+  <line x1="301" y1="214" x2="110" y2="214" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-gray)"/>
+  <text x="205" y="209" text-anchor="middle" class="step-note">3. Emit v2 JSON (exit 0) or fail closed: list=1, audit conflict=4</text>
+
+  <!-- Scenario B Band -->
+  <rect x="24" y="246" width="932" height="248" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+  <text x="36" y="264" class="band-label">Scenario B: Opaque Action Invocation (invoke ACTION_ID --format json)</text>
+
+  <line x1="108" y1="286" x2="301" y2="286" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="205" y="281" text-anchor="middle" class="step-label">1. invoke window.close / menu.open</text>
+
+  <line x1="303" y1="312" x2="688" y2="312" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+  <text x="495" y="307" text-anchor="middle" class="step-note">2. Load immutable defaults.tsv &amp; verify actionId is present (unknown -&gt; exit 3)</text>
+
+  <line x1="303" y1="340" x2="499" y2="340" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="401" y="335" text-anchor="middle" class="step-label">3. shortcut_action_invoke(id)</text>
+
+  <line x1="501" y1="368" x2="688" y2="368" stroke="#b45309" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <text x="595" y="363" text-anchor="middle" class="step-note">4. [qs only] Scan &lt;=32,768 /proc entries (same UID, exact 1 exe)</text>
+
+  <line x1="501" y1="400" x2="872" y2="400" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="687" y="395" text-anchor="middle" class="step-label">5. posix_spawn fixed absolute argv (stdout/stderr -&gt; /dev/null)</text>
+
+  <line x1="872" y1="430" x2="503" y2="430" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-gray)"/>
+  <text x="687" y="425" text-anchor="middle" class="step-note">6. Wait &lt;=5 s (SIGTERM on timeout) or detach for foot / synapse-files</text>
+
+  <line x1="499" y1="454" x2="305" y2="454" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-gray)"/>
+  <text x="401" y="449" text-anchor="middle" class="step-note">7. Return status (0 ok, 1 exec fail, 2 test-root, 3 unknown)</text>
+
+  <line x1="301" y1="478" x2="110" y2="478" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="205" y="473" text-anchor="middle" class="step-label">8. Emit invoke/v1 JSON (exit 0) or stderr diagnostic</text>
+
+  <text x="28" y="522" class="subtitle">Child stdout/stderr is always redirected to /dev/null so spawned processes cannot corrupt synapse.shortcuts.invoke/v1 JSON.</text>
+</svg>

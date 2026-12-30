@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MIT
+[[section-design-decisions]]
+== Architecture Decisions
+
+Each significant architectural decision is maintained in a single-source record
+under `docs/adr/`. Do not duplicate decision rationales across chapters.
+
+[cols="1,5,2,2",options="header"]
+|===
+|ADR |Title |Status |Date / Supersedes
+
+|link:../../adr/0001-opaque-compile-time-action-registry.adoc[ADR-0001]
+|Opaque Compile-Time Trusted Action Registry
+|Accepted
+|2026-09-26 / —
+
+|link:../../adr/0002-deterministic-en-us-cli-and-locale-neutral-json.adoc[ADR-0002]
+|Deterministic en_US CLI Presentation and Locale-Neutral JSON
+|Accepted
+|2026-09-26 / —
+
+|link:../../adr/0003-normalized-chord-conflict-audit-and-omarchy-classification.adoc[ADR-0003]
+|Normalized Chord Conflict Auditing and Explicit Omarchy Classification
+|Accepted
+|2026-09-26 / —
+
+|link:../../adr/0004-same-uid-quickshell-pid-discovery-and-release-super-context-menu.adoc[ADR-0004]
+|Exact Same-UID Quickshell PID Discovery and Bare-Super Context Menu
+|Accepted
+|2026-09-26 / —
+|===

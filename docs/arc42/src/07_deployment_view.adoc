@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MIT
+[[section-deployment-view]]
+== Deployment View
+
+`synapse-shortcuts` is deployed as a single-host, root-installed immutable
+package on Synapse Linux (`x86-64` baseline). It opens no network sockets,
+requires no privileged capabilities (`CAP_*`), and runs strictly under the
+invoking user's UID.
+
+image::../../c4/images/04-deployment.svg[C4 Deployment View showing Synapse Linux Workstation x86-64 baseline with Immutable Package Filesystem under /usr, optional User Wayland Session with Quickshell and Hyprland, and Kernel Virtual Filesystem /proc,width=760]
+
+=== Installed Package Layout (`make install`)
+
+[cols="3,1,4",options="header"]
+|===
+|Installed Path |Mode |Role
+
+|`/usr/bin/synapse-shortcuts`
+|`0755`
+|Hardened C17 PIE executable (`-fPIE`, `-Wl,-z,relro,-z,now`, `-D_FORTIFY_SOURCE=3`, `-fstack-protector-strong`, `-march=x86-64 -mtune=generic`). Dynamically linked to `libsynapse-core`.
+
+|`/usr/share/synapse-shortcuts/defaults.tsv`
+|`0644`
+|Immutable default shortcut catalogue (`SYNAPSE_SHORTCUTS_DATA_DEFAULT`).
+
+|`/usr/share/doc/synapse-shortcuts/*.md`
+|`0644`
+|Installed `README.md`, `CHANGELOG.md`, `architecture.md`, and `json-contracts.md` (note: arc42/ADR/User Manual packaging is tracked as debt in <<section-risks-and-technical-debt,Section 11>>).
+
+|`/usr/share/licenses/synapse-shortcuts/*`
+|`0644`
+|Installed `LICENSE` (MIT) and `LICENSE-AUTHORITY.md`.
+|===
+
+=== Runtime Environments
+
+* **Headless / TTY / CI Environment:** Requires only `/usr/bin/synapse-shortcuts`, `libsynapse-core`, and a catalogue file. `list`, `audit`, `--version`, and `--help` execute with zero Wayland or desktop dependencies.
+* **Interactive Wayland Session (Hyprland + Quickshell):** Hyprland owns physical keybindings (including compositor-side release-only `Super_L`/`Super_R`). Quickshell spawns `synapse-shortcuts` to populate the searchable guide and dispatch selected `actionId`s. Invoked actions target fixed binaries under `/usr/bin/*` (`hyprctl`, `qs`, `synapse-workspaces`, `foot`, `synapse-files`, `wpctl`, `brightnessctl`, `playerctl`).
+* **Isolated Test Harness (`make test`):** Runs `tests/test_distribution.py`, `tests/run.sh`, and `tests/test_cli_locale.py` using explicit opt-in variables (`SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1`, `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1`, `SYNAPSE_SHORTCUTS_TEST_ROOT`, `SYNAPSE_SHORTCUTS_TEST_QS_PID`) to verify fixed `argv` dispatch against stub executables without modifying `/usr`.
+
+NOTE: Commit `65863aa` is a source candidate on `feature/iso-package-mit-20260926`, not a signed public package release or ISO admission. Native Wayland rendering and physical acceptance remain separate downstream gates.

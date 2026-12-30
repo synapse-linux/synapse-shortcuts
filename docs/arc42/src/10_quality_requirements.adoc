@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+[[section-quality-requirements]]
+== Quality Requirements
+
+=== Quality Tree
+
+Structured along **ISO/IEC 25010** quality characteristics prioritized in
+<<section-introduction-and-goals,Section 1>>:
+
+[source,text]
+----
+Quality (ISO/IEC 25010)
+├── Security
+│   ├── Integrity (non-executable declarative catalogue; compile-time fixed argv)
+│   ├── Authenticity (same-UID /proc Quickshell identity & allowlisted exe)
+│   └── Accountability (fail-closed exit codes; opt-in test override guards)
+├── Functional Suitability
+│   ├── Completeness (69 default records, 64 guide rows, 63 trusted actions)
+│   └── Correctness (order/case-insensitive chord normalization; Omarchy tags)
+├── Reliability
+│   ├── Fault Tolerance (bounded 128 KiB / 128 items / 32,768 PIDs; 5 s wait + SIGTERM)
+│   └── Recoverability (fail-closed without corrupting JSON streams)
+├── Compatibility & Interoperability
+│   ├── Versioned Contracts (synapse.shortcuts/v2, audit/v2, invoke/v1)
+│   └── Locale Determinism (LC_ALL=C + LC_CTYPE=C.UTF-8 across all session locales)
+└── Portability & Maintainability
+    ├── Headless Autonomy (CLI usable without Wayland)
+    └── Reproducible Hardened Build (x86-64 baseline, PIE/RELRO/FORTIFY, MIT SPDX)
+----
+
+=== Quality Scenarios
+
+[cols="2,3,3,2",options="header"]
+|===
+|Category |Stimulus & Environment |Expected Response |Measure
+
+|Security (Integrity)
+|A modified or hostile TSV catalogue includes an unregistered `action_id`, ANSI escape (`0x1b`), embedded NUL, or invalid/truncated UTF-8.
+|`load_catalog()` rejects the input before listing or invoking and prints a single-line diagnostic to `stderr`.
+|Exit code `1`; `0` child processes spawned; all 7 hostile fixtures pass in `tests/run.sh`.
+
+|Security (Execution Boundary)
+|Source tree is audited for dynamic shell or environment-driven process execution.
+|`src/` contains only direct `posix_spawn` of compile-time absolute paths.
+|`0` matches for `system(`, `popen(`, `execl(`, `/bin/(sh\|bash)`, `posix_spawnp`, or `getenv("PATH\|SHELL")`.
+
+|Security (Process Authenticity)
+|A `qs`-backed action runs while 0 or >=2 same-UID Quickshell processes exist, or a foreign-UID `qs` process runs.
+|`resolve_qs_pid()` ignores foreign UIDs and fails closed unless exact match count equals `1` within `32,768` `/proc` entries.
+|Exit code `1` on `0` (`ENOENT`), `>=2` (`EEXIST`), or `>32,768` (`E2BIG`); `0` cross-UID IPC calls.
+
+|Functional Correctness (Audit)
+|Two catalogue entries declare `Super + Ctrl + K` and `ctrl + super + k`.
+|`normalize_chord()` maps both to `SUPER+CTRL+K`; `list` fails closed; `audit --format json` reports the colliding `firstId`/`secondId` pair with `approved: false`.
+|`list` returns exit `1`; `audit` returns exit `4` with `conflictCount == 1`.
+
+|Compatibility (Locale Determinism)
+|`--help`, `--version`, `list`, and `audit` run under `en_US.UTF-8`, `it_IT.UTF-8`, `de_DE.UTF-8`, `tr_TR.UTF-8`, `C.UTF-8`, and `invalid_LOCALE` with `LANGUAGE=it`, including missing-catalogue errors.
+|`stdout`, `stderr`, and exit status are byte-identical to the `LANG=C` baseline.
+|`30 / 30` comparisons pass in `tests/test_cli_locale.py`; `--locale it-IT` exits `2`.
+
+|Reliability (Bounded Execution)
+|A synchronous child command stalls indefinitely during `invoke ACTION_ID`.
+|`wait_for_child()` polls `500 × 10 ms`, sends `SIGTERM`, reaps the child, and returns failure without emitting success JSON.
+|Timeout bounded to `<= 5.0 s`; exit code `1`; `0` zombie child processes left behind.
+
+|Portability & Provenance
+|Package is built and verified on a clean `x86-64` toolchain with GCC/Clang and `make test`.
+|Compiles cleanly with `-Wall -Wextra -Wpedantic -Werror` and hardening flags; distribution check confirms MIT `LICENSE` and SPDX headers.
+|`0` compiler warnings; `tests/test_distribution.py` `2 / 2` tests pass; reproducible prefix-mapped binaries.
+|===

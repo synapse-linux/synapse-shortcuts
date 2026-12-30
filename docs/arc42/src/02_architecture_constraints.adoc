@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+[[section-architecture-constraints]]
+== Architecture Constraints
+
+=== Technical Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|Authoritative C17 Runtime
+|Compiled with `-std=c17 -Wall -Wextra -Wpedantic -Werror` under both GCC and Clang. Dynamically links released `libsynapse-core` (`<synapse/core.h>`); shared core source must not be copied or vendored.
+
+|Hardened `x86-64` Baseline ABI
+|`Makefile` enforces `-march=x86-64 -mtune=generic`, `-D_FORTIFY_SOURCE=3`, `-fstack-protector-strong`, `-fPIE`, `-Wl,-z,relro,-z,now -pie`, and reproducible `-ffile-prefix-map` / `-fdebug-prefix-map` / `-fmacro-prefix-map` flags.
+
+|Zero Shell / Environment Execution
+|Forbidden in `src/`: `system()`, `popen()`, `execl()`, `posix_spawnp()`, `/bin/sh`, `/bin/bash`, `getenv("PATH")`, and `getenv("SHELL")`. Enforced statically in `tests/run.sh`.
+
+|Bounded Inputs & Process Scans
+|Hard compile-time caps: `128 KiB` catalogue file, `128` entries, `63`-byte IDs/chords/action IDs, `64`-byte query, `32,768` numeric `/proc` entries, `12` argv slots, `2` commands per action, `5 s` wait timeout.
+
+|Fail-Closed Test Overrides
+|`SYNAPSE_SHORTCUTS_DATA` is rejected unless `SYNAPSE_SHORTCUTS_ALLOW_TEST_DATA=1` and path is bounded and absolute. `SYNAPSE_SHORTCUTS_TEST_ROOT` is rejected unless `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1`, bounded, absolute, and free of `/../` traversal.
+
+|Headless Operation
+|`list`, `audit`, `--help`, and `--version` must operate without Wayland, D-Bus, or Quickshell running.
+|===
+
+=== Organizational & Policy Constraints
+
+[cols="2,5",options="header"]
+|===
+|Constraint |Background & Enforcement
+
+|MIT First-Party Licensing
+|All first-party source, build definitions, tests, data, and documentation carry `SPDX-License-Identifier: MIT` and standard `LICENSE` text, backed by link:../../LICENSE-AUTHORITY.md[docs/LICENSE-AUTHORITY.md] and `tests/test_distribution.py`. Historical GPL-labelled archives (`0.2.0.alpha4-1`) are never relabelled.
+
+|Synapse Localization Policy
+|Console output and system diagnostics are deterministic `en_US` (`LC_ALL=C`, `LC_CTYPE=C.UTF-8`). JSON keys/enums are locale-neutral. GUI 64-locale catalogs belong to the presentation host; translated man pages wait until the CLI is declared definitive.
+
+|Graphical Plugin Boundary
+|Presentation QML consumes versioned JSON projections only and passes one validated `actionId` to fixed `synapse-shortcuts invoke` `argv`. `synapse-shortcuts` does not embed QML or become a shell daemon.
+
+|Public Documentation Independence
+|Describe Synapse behavior on its own terms; never compare against proprietary products or copy proprietary assets. Preserve required attribution for actual dependencies and Omarchy compatibility classifications.
+
+|Separate Qualification & Release Gates
+|Source passing unit/hostile tests (`65863aa`) does not constitute a signed public package release, ISO admission, or live graphical acceptance.
+|===
+
+=== Conventions
+
+* **Branching:** Git Flow (`main` for accepted releases, `develop` for integration, `feature/*` for isolated work).
+* **Schema Versioning:** JSON consumers must reject unknown major versions (`synapse.shortcuts/v2`, `synapse.shortcuts.audit/v2`, `synapse.shortcuts.invoke/v1`).
+* **Documentation:** Official arc42 AsciiDoc in `docs/arc42/`, single-source ADRs in `docs/adr/`, Structurizr C4 model and SVGs in `docs/c4/`, and standalone User Manual in `docs/usermanual/index.adoc`.

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MIT
+= ADR-0001: Opaque Compile-Time Trusted Action Registry
+:toc: macro
+
+* **Status:** Accepted
+* **Date:** 2026-09-26 (baseline `0.2.0-alpha.1` / `65863aa`)
+* **Deciders:** Synapse Linux core maintainers
+
+== Context
+
+An operational keybinding guide must let users trigger the selected shortcut directly, without turning catalogue files, translated labels, or live compositor output into executable shell strings. Allowing command fragments or executable paths in `data/defaults.tsv` or JSON payloads would widen the command-injection surface across QML presentation hosts and package data.
+
+== Decision
+
+Separate declarative display metadata from execution authority:
+
+1. `data/defaults.tsv` stores only bounded display metadata and an opaque `action_id` (`<= 63` ASCII characters in `[a-z0-9-.]`).
+2. `synapse.shortcuts/v2` exposes `actionId` and declares `dispatchBoundary: "opaque-action-id"` with zero executable paths, arguments, or dispatcher expressions.
+3. `src/actions.c` compiles a fixed 63-entry `shortcut_action` registry mapping each `actionId` to one or two absolute `argv` arrays executed directly via `posix_spawn` (never `system`, `popen`, `posix_spawnp`, `/bin/sh`, or `PATH` lookup).
+4. `synapse-shortcuts invoke ACTION_ID` loads the active immutable catalogue and verifies that `ACTION_ID` is syntactically valid, present in the catalogue, and registered in `src/actions.c` before spawning. Child `stdout`/`stderr` are redirected to `/dev/null`, and synchronous commands are bounded to a 5-second wait timeout followed by `SIGTERM`.
+5. Test executable root redirection requires both `SYNAPSE_SHORTCUTS_ALLOW_TEST_ACTIONS=1` and a bounded absolute `SYNAPSE_SHORTCUTS_TEST_ROOT` without `..` traversal segments.
+
+== Consequences
+
+* **Positive:** Translated GUI labels, catalogue rows, and QML bindings can never inject arbitrary commands or arguments. Child output cannot corrupt `synapse.shortcuts.invoke/v1` JSON.
+* **Negative:** Adding a new executable action requires a reviewed C change and recompilation rather than editing `defaults.tsv` alone.
+* **Trade-off:** Live user compositor overrides cannot become executable automatically; future live introspection must remain observation-only or map through a reviewed allowlist to existing registry IDs.

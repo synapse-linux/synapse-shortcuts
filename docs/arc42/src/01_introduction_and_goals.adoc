@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MIT
+[[section-introduction-and-goals]]
+== Introduction and Goals
+
+=== Requirements Overview
+
+`synapse-shortcuts` (`0.2.0-alpha.4`, grounded in commit `65863aa`) is the
+first-party C17 shortcut catalogue, conflict auditor, and opaque trusted-action
+dispatcher for Synapse Linux. It provides the authoritative operational
+boundary consumed by the searchable keybinding guide and the independent
+active-window context menu while remaining autonomous and usable without a
+Wayland session.
+
+Core capabilities implemented in `65863aa`:
+
+* **Bounded declarative catalogue** — loads 69 package-owned records from
+  `data/defaults.tsv` (64 grouped visible guide rows across 7 categories, 63
+  compile-time trusted action IDs) with strict size, UTF-8, and field limits.
+* **Normalized conflict auditing** — normalizes modifier order and case across
+  bindings; `list` fails closed on collisions (`exit 1`), while `audit` emits
+  `synapse.shortcuts.audit/v2` and exits `4` when conflicts exist.
+* **Opaque trusted-action dispatch** — exposes `actionId` in
+  `synapse.shortcuts/v2` and executes only compile-time fixed absolute `argv`
+  via `posix_spawn` (`synapse-shortcuts invoke ACTION_ID`).
+* **Deterministic console & versioned JSON** — pins `LC_ALL=C` /
+  `LC_CTYPE=C.UTF-8` for deterministic `en_US` CLI text and diagnostics while
+  exposing locale-neutral `labelKey` identifiers for GUI translation.
+* **Explicit Omarchy compatibility** — classifies every binding as `same`,
+  `alternative`, `synapse-semantic`, or `synapse-extension` without claiming
+  classic chords for unavailable providers.
+
+=== Quality Goals
+
+[cols="1,2,4",options="header"]
+|===
+|Priority |Quality Goal |Motivation & Target
+
+|1
+|Security (Zero Command Injection)
+|Catalogue rows, labels, and QML consumers never carry or construct executable commands; every `invoke` executes compile-time fixed absolute `argv` via `posix_spawn` and fails closed on unknown IDs or unauthorized overrides.
+
+|2
+|Determinism & Locale Integrity
+|CLI text, `--help`, `--version`, `strerror` diagnostics, and JSON payloads are byte-identical across session locales (`LANG`, `LC_ALL`, `LANGUAGE`); normalized conflict detection is order- and case-independent.
+
+|3
+|Bounded Reliability & Fail-Closed Auditing
+|Input files (`<= 128 KiB`, `<= 128` items), `/proc` scans (`<= 32,768` numeric PIDs), and synchronous child waits (`<= 5 s` + `SIGTERM`) have strict upper bounds; duplicate chords fail `list` (`exit 1`) and signal `audit` (`exit 4`).
+
+|4
+|Headless Autonomy & Portability
+|The C17 binary runs without Wayland for `list` and `audit`, compiles cleanly for `x86-64` baseline with hardened PIE/RELRO/FORTIFY flags, and links released `libsynapse-core` without vendoring shared source.
+|===
+
+=== Stakeholders
+
+[cols="2,2,4",options="header"]
+|===
+|Role |Contact / Owner |Expectations
+
+|Synapse Desktop User
+|End users (CLI & Wayland session)
+|Searchable keybinding reference, zero conflicting default chords, reliable invocation from guide/context menu, preserved application shortcuts (`Alt+Space`, `Shift+F10`, Menu).
+
+|Quickshell Presentation Host Maintainer
+|Synapse GUI shell team
+|Stable `synapse.shortcuts/v2` and `synapse.shortcuts.invoke/v1` JSON schemas, locale-neutral `labelKey` keys, and reliable same-UID `qs ipc --pid` dispatch.
+
+|Synapse Packager & Release Engineer
+|Synapse Linux distribution maintainers
+|Reproducible hardened `x86-64` baseline builds, MIT SPDX provenance checks (`tests/test_distribution.py`), clean `audit` gates (`exit 0`), and separate admission/signing transitions.
+
+|Hyprland & Workspace Integrator
+|Compositor / `synapse-workspaces` owners
+|Exact Hyprland Lua dispatch syntax (`left`/`right`/`up`/`down`), compositor-owned release-only `Super_L`/`Super_R` semantics, and explicit `synapse-semantic`/`synapse-extension` markers.
+|===

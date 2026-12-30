@@ -1,32 +1,48 @@
+<!-- SPDX-License-Identifier: MIT -->
 # JSON contracts
 
-## `synapse.shortcuts/v1`
+## `synapse.shortcuts/v2`
 
 Produced by `synapse-shortcuts list --format json`.
 
 Top-level fields:
 
-- `schema`: exactly `synapse.shortcuts/v1`;
-- `locale`: `it-IT` or `en-US`;
-- `source`: `synapse-defaults/v1`;
-- `query`: bounded presentation query, possibly empty;
-- `count`: number of returned rows, 0–64;
-- `items`: bounded rows;
-- `semantics`: non-execution and coverage declarations.
+- `schema`: exactly `synapse.shortcuts/v2`;
+- `source`: `synapse-defaults/v2`;
+- `query`: bounded query, possibly empty;
+- `count`: returned records, 0–128;
+- `items`: bounded package-owned rows;
+- `semantics`: execution and coverage declarations.
 
-Each item contains bounded `id`, `category`, localized `categoryLabel`, display
-`chord`, localized `label`, `compatibility` and `available=true`.
-Compatibility is one of `same`, `alternative`, `synapse-semantic` or
-`synapse-extension`.
+Each item contains:
 
-`semantics.viewOnly=true`, `selectionExecutable=false` and
-`liveOverridesIncluded=false` are normative in v1.
+- bounded stable `id` and `category`;
+- display `chord`;
+- locale-neutral `labelKey` and deterministic `defaultLabel` (`en_US` fallback);
+- `compatibility`: `same`, `alternative`, `synapse-semantic` or `synapse-extension`;
+- opaque `actionId`;
+- `available=true` and `executable=true`.
 
-## `synapse.shortcuts.audit/v1`
+`semantics.liveOverridesIncluded=false`, `selectionExecutable=true`, `dispatchBoundary="opaque-action-id"` and `maxItems=128` are normative. No executable path, dispatcher or argv appears in this document.
+
+## `synapse.shortcuts.audit/v2`
 
 Produced by `synapse-shortcuts audit --format json`.
 
-It contains `itemCount`, `conflictCount`, `declaredDifferenceCount`, a bounded
-`conflicts` array and `approved`. Each conflict names the display chord and the
-two stable ids that claimed its normalized signature. Audit exits 4 when
-conflicts exist.
+It contains `itemCount`, `conflictCount`, `declaredDifferenceCount`, `trustedActionCount`, a bounded `conflicts` array and `approved`. Each conflict names the display chord and two stable catalogue IDs. Audit exits 4 when conflicts exist.
+
+## `synapse.shortcuts.invoke/v1`
+
+Produced after a successful:
+
+```text
+synapse-shortcuts invoke ACTION_ID --format json
+```
+
+Shape:
+
+```json
+{"schema":"synapse.shortcuts.invoke/v1","actionId":"window.close","dispatched":true}
+```
+
+The ID must be syntactically valid, compile-time registered and referenced by the active immutable catalogue. Unknown IDs return exit 3. Invalid CLI/test-root input returns exit 2. Spawn, timeout or child failure returns exit 1. Failures emit no success JSON.
