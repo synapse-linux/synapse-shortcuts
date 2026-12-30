@@ -221,7 +221,8 @@ static int resolve_qs_pid(const char *root, char output[ACTION_PID_MAX + 1U]) {
         executable[length] = '\0';
         if (strcmp(executable, "/usr/lib/synapse-quickshell/qs") != 0
             && strcmp(executable, "/usr/lib/quickshell/qs") != 0
-            && strcmp(executable, "/usr/bin/qs") != 0)
+            && strcmp(executable, "/usr/bin/qs") != 0
+            && strcmp(executable, "/usr/bin/quickshell") != 0)
             continue;
         if (selected != 0) {
             errno = EEXIST;
